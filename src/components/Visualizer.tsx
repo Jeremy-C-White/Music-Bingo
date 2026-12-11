@@ -1356,9 +1356,9 @@ export default function Visualizer() {
             const v = Math.sin((i + 1) * 15.731 + k * 61.917) * 43758.5453;
             return v - Math.floor(v);
           };
-          // Gentle wobble, each stack at its own easy tempo; the top sways the most.
-          const tempo = 0.8 + rnd(20) * 0.3;
-          const wob = Math.sin(t * Math.PI * 2 * tempo + rnd(21) * 6.28) * 0.03 * (0.3 + 0.7 * b);
+          // Slow, gentle wobble (one sway every 2.5-3.5 s), each stack at its own tempo; the top sways the most.
+          const tempo = 0.28 + rnd(20) * 0.12;
+          const wob = Math.sin(t * Math.PI * 2 * tempo + rnd(21) * 6.28) * 0.022 * (0.3 + 0.7 * b);
 
           const x = spacing * (i + 0.5);
           const baseW = w0 * size * (0.92 + rnd(1) * 0.1);
