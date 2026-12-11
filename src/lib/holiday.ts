@@ -46,7 +46,7 @@ export function getStagePalettes(holiday: boolean) {
 export const CLASSIC_SCENE_NAMES = ['Neon Dancefloor', 'Laser Club', 'Confetti Rush', 'Electric Aurora', 'Starburst Finale'];
 export const HOLIDAY_SCENE_NAMES = ['Snowy Dancefloor', 'Candy Cane Lane', 'Tinsel Rush', 'Northern Lights', 'Starlit Finale'];
 
-export type WaveMode = 'bars' | 'dots' | 'ribbon';
+export type WaveMode = 'bars' | 'dots' | 'ribbon' | 'garland' | 'bells';
 
 /** Classic stage: the bouncing visualizer follows the colour theme (changes every 5 songs). */
 const CLASSIC_WAVE_MODES: WaveMode[] = ['bars', 'bars', 'dots', 'ribbon', 'bars'];
@@ -59,15 +59,15 @@ type HolidayWave = { mode: WaveMode; barClass?: string; snowBurst?: boolean };
 const HOLIDAY_ROUNDS: HolidayWave[][] = [
   [
     { mode: 'bars', barClass: 'holiday-bar-snow', snowBurst: true }, // Snowy Dancefloor: snow-globe burst
-    { mode: 'bars', barClass: 'holiday-bar-candy' },                 // Candy Cane Lane
-    { mode: 'bars', barClass: 'holiday-bar-tinsel' },                // Tinsel Rush
+    { mode: 'garland' },                                             // Candy Cane Lane: light-up garland
+    { mode: 'bars', barClass: 'holiday-bar-tinsel' },                // Tinsel Rush: gold tinsel
     { mode: 'ribbon' },                                              // Northern Lights: aurora ribbon
     { mode: 'bars', barClass: 'holiday-bar-tree' },                  // Starlit Finale: Christmas tree equalizer
   ],
   [
     { mode: 'bars', barClass: 'holiday-bar-frost' },                 // Snowy Dancefloor: frosty ice bars
-    { mode: 'bars', barClass: 'holiday-bar-candy' },
-    { mode: 'bars', barClass: 'holiday-bar-tinsel' },
+    { mode: 'bars', barClass: 'holiday-bar-candy' },                 // Candy Cane Lane: candy-cane bars
+    { mode: 'bells' },                                               // Tinsel Rush: jingle bells
     { mode: 'ribbon' },
     { mode: 'dots' },                                                // Starlit Finale: Christmas bulbs
   ],

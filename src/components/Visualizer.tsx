@@ -411,6 +411,9 @@ export default function Visualizer() {
   const snowFlakesRef = useRef<{ x: number; y: number; vx: number; vy: number; r: number; life: number; phase: number }[]>([]);
   const prevLevelsRef = useRef<number[]>([]);
   const burstCooldownRef = useRef<number[]>([]);
+  // Jingle bells: sparkles that pop off a bell when it rings on a loud peak.
+  const bellSparklesRef = useRef<{ x: number; y: number; life: number; size: number }[]>([]);
+  const bellPrevRef = useRef<number[]>([]);
 
   const draw = () => {
     requestAnimationFrame(draw);
@@ -527,8 +530,149 @@ export default function Visualizer() {
       };
 
       ctx.clearRect(0, 0, w, h);
-      
-      if (waveMode === 'dots') {
+
+      // Garland and bells are drawn in on-screen pixels so bulbs and bells stay round.
+      const cw = canvas.clientWidth || w;
+      const ch = canvas.clientHeight || h;
+      const t = canvasTRef.current;
+
+      if (waveMode === 'garland') {
+        ctx.save();
+        ctx.setTransform(w / cw, 0, 0, h / ch, 0, 0);
+        const swags = Math.max(3, Math.round(cw / 230));
+        const period = cw / swags;
+        const perSwag = 5;
+        const count = swags * perSwag + 1;
+        const levels = getLevels(count);
+        const avg = levels.reduce((s, v) => s + v, 0) / count;
+        const top = Math.max(8, ch * 0.12);
+        const sag = ch * 0.3;
+        const wireY = (x: number) => {
+          const f = (x / period) % 1;
+          return top + sag * Math.sin(Math.PI * f) + ch * (0.05 + 0.12 * avg) * Math.sin(x * 0.018 - t * 3.2);
+        };
+        // Wire, faded out at both sides so it never ends in a hard cut.
+        const wireFade = ctx.createLinearGradient(0, 0, cw, 0);
+        wireFade.addColorStop(0, 'rgba(20, 70, 40, 0)');
+        wireFade.addColorStop(0.04, 'rgba(20, 70, 40, 0.95)');
+        wireFade.addColorStop(0.96, 'rgba(20, 70, 40, 0.95)');
+        wireFade.addColorStop(1, 'rgba(20, 70, 40, 0)');
+        ctx.beginPath();
+        for (let x = 0; x <= cw; x += 4) x === 0 ? ctx.moveTo(x, wireY(x)) : ctx.lineTo(x, wireY(x));
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = wireFade;
+        ctx.stroke();
+        const colors = ['255,59,79', '61,220,132', '255,209,102', '79,179,255', '255,138,61'];
+        for (let b = 0; b < count; b++) {
+          const bulbW = Math.min(7, ch * 0.08), bulbH = bulbW * 1.5;
+          // Keep the end bulbs fully inside the area.
+          const pad = bulbW + 10;
+          const x = pad + ((cw - pad * 2) / (count - 1)) * b;
+          const wy = wireY(x);
+          const lvl = Math.min(1, levels[b] * 1.15);
+          const rgb = colors[b % colors.length];
+          const cy = wy + 4 + bulbH;
+          // Glow fades to nothing before any edge of the area, so it never shows a hard line.
+          const glowR = Math.max(0, Math.min(10 + lvl * 26, cy - 1, ch - cy - 1, x - 1, cw - x - 1));
+          if (glowR > 2) {
+            const g = ctx.createRadialGradient(x, cy, 0, x, cy, glowR);
+            g.addColorStop(0, `rgba(${rgb}, ${(0.2 + lvl * 0.55).toFixed(2)})`);
+            g.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, cy, glowR, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(30, 50, 40, 0.95)';
+          ctx.fillRect(x - bulbW * 0.45, wy - 1, bulbW * 0.9, 5);
+          ctx.beginPath();
+          ctx.ellipse(x, cy, bulbW, bulbH, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rgb}, ${(0.45 + lvl * 0.55).toFixed(2)})`;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(x - bulbW * 0.35, cy - bulbH * 0.3, bulbW * 0.28, bulbH * 0.35, -0.3, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.25 + lvl * 0.5).toFixed(2)})`;
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (waveMode === 'bells') {
+        ctx.save();
+        ctx.setTransform(w / cw, 0, 0, h / ch, 0, 0);
+        const count = Math.max(8, Math.min(16, Math.floor(cw / 58)));
+        const levels = getLevels(count);
+        const H = Math.min(ch * 0.58, 42);
+        const bw = H * 0.95;
+        const sparkles = bellSparklesRef.current;
+        for (let b = 0; b < count; b++) {
+          const lvl = Math.min(1, levels[b] * 1.1);
+          // Keep a swinging bell's full width inside the area at both ends.
+          const pad = bw * 0.75;
+          const px = pad + ((cw - pad * 2) / count) * (b + 0.5);
+          const py = Math.max(4, ch * 0.06);
+          const angle = Math.sin(t * (3 + lvl * 4) + b * 0.7) * (0.1 + lvl * 0.32);
+          const top = 9;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(angle);
+          // Red ribbon and bow
+          const ribbon = ctx.createLinearGradient(0, -py, 0, top);
+          ribbon.addColorStop(0, 'rgba(220, 40, 60, 0)');
+          ribbon.addColorStop(1, 'rgba(220, 40, 60, 0.9)');
+          ctx.strokeStyle = ribbon;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, -py); ctx.lineTo(0, top); ctx.stroke();
+          ctx.fillStyle = 'rgba(232, 36, 60, 0.95)';
+          ctx.beginPath(); ctx.ellipse(-4.5, top - 1, 4, 2.6, 0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(4.5, top - 1, 4, 2.6, -0.35, 0, Math.PI * 2); ctx.fill();
+          // Bell body
+          const grad = ctx.createLinearGradient(-bw * 0.55, 0, bw * 0.55, 0);
+          grad.addColorStop(0, '#9c6a1c');
+          grad.addColorStop(0.35, '#ffe9a6');
+          grad.addColorStop(0.6, '#f2c14a');
+          grad.addColorStop(1, '#8f5f17');
+          ctx.beginPath();
+          ctx.moveTo(-bw * 0.16, top);
+          ctx.quadraticCurveTo(-bw * 0.4, top + H * 0.08, -bw * 0.38, top + H * 0.55);
+          ctx.quadraticCurveTo(-bw * 0.4, top + H * 0.8, -bw * 0.55, top + H * 0.9);
+          ctx.lineTo(bw * 0.55, top + H * 0.9);
+          ctx.quadraticCurveTo(bw * 0.4, top + H * 0.8, bw * 0.38, top + H * 0.55);
+          ctx.quadraticCurveTo(bw * 0.4, top + H * 0.08, bw * 0.16, top);
+          ctx.closePath();
+          ctx.shadowColor = `rgba(255, 209, 102, ${(0.2 + lvl * 0.6).toFixed(2)})`;
+          ctx.shadowBlur = 6 + lvl * 14;
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          // Clapper
+          ctx.beginPath();
+          ctx.arc(Math.sin(angle * 2) * bw * 0.12, top + H * 0.97, H * 0.09, 0, Math.PI * 2);
+          ctx.fillStyle = '#c98f2a';
+          ctx.fill();
+          ctx.restore();
+
+          // Ring with a sparkle when a bell peaks.
+          const prev = bellPrevRef.current[b] ?? 0;
+          if (lvl > 0.62 && lvl - prev > 0.05 && sparkles.length < 60) {
+            const lipX = px - Math.sin(angle) * (top + H * 0.9);
+            const lipY = py + Math.cos(angle) * (top + H * 0.9);
+            sparkles.push({ x: lipX + (Math.random() - 0.5) * bw * 0.8, y: lipY - Math.random() * H * 0.4, life: 1, size: 3 + Math.random() * 4 });
+          }
+          bellPrevRef.current[b] = lvl;
+        }
+        for (let s = sparkles.length - 1; s >= 0; s--) {
+          const sp = sparkles[s];
+          sp.life -= 0.035;
+          if (sp.life <= 0) { sparkles.splice(s, 1); continue; }
+          const r = sp.size * (0.6 + 0.4 * Math.sin(sp.life * Math.PI));
+          ctx.fillStyle = `rgba(255, 246, 214, ${sp.life.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.moveTo(sp.x, sp.y - r);
+          ctx.quadraticCurveTo(sp.x, sp.y, sp.x + r, sp.y);
+          ctx.quadraticCurveTo(sp.x, sp.y, sp.x, sp.y + r);
+          ctx.quadraticCurveTo(sp.x, sp.y, sp.x - r, sp.y);
+          ctx.quadraticCurveTo(sp.x, sp.y, sp.x, sp.y - r);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (waveMode === 'dots') {
         const cell = 16, dotR = 4.2;
         const cols = Math.max(8, Math.floor(w / cell));
         const rows = Math.max(4, Math.floor(h / cell));
@@ -1288,7 +1432,7 @@ export default function Visualizer() {
                   ref={canvasRef}
                   width="1000"
                   height="200"
-                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : 'opacity-55'}`}
+                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : ['garland', 'bells'].includes(getWaveMode(holiday, themeIndex, sceneIndex)) ? 'opacity-100' : 'opacity-55'}`}
                 ></canvas>
               </div>
 
