@@ -65,7 +65,7 @@ export function getHolidaySceneBackdrop(sceneIndex: number): Record<string, stri
   return { '--c-04050d': s.bg, '--c-030612': s.deep, '--c-0e1226': s.panel };
 }
 
-export type WaveMode = 'bars' | 'dots' | 'ribbon' | 'garland' | 'bells';
+export type WaveMode = 'bars' | 'dots' | 'ribbon' | 'garland' | 'bells' | 'fire';
 
 /** Classic stage: the bouncing visualizer follows the colour theme (changes every 5 songs). */
 const CLASSIC_WAVE_MODES: WaveMode[] = ['bars', 'bars', 'dots', 'ribbon', 'bars'];
@@ -87,7 +87,7 @@ const HOLIDAY_ROUNDS: HolidayWave[][] = [
     { mode: 'bars', barClass: 'holiday-bar-frost' },                 // Snowy Dancefloor: frosty ice bars
     { mode: 'bars', barClass: 'holiday-bar-candy' },                 // Candy Cane Lane: candy-cane bars
     { mode: 'bells' },                                               // Tinsel Rush: jingle bells
-    { mode: 'ribbon' },
+    { mode: 'fire' },                                                // Northern Lights: crackling fire under the aurora
     { mode: 'dots' },                                                // Starlit Finale: Christmas bulbs
   ],
 ];

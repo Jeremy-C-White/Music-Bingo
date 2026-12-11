@@ -411,6 +411,9 @@ export default function Visualizer() {
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
   const canvasTRef = useRef(0);
   // Snow-globe burst: puffs of snow thrown off the bar tops on big beats.
+  // Sparks rising from the fireplace visualizer (x, y in on-screen pixels; life runs 1 down to 0).
+  const sparksRef = useRef<{ x: number; y: number; vx: number; vy: number; life: number; decay: number; r: number; phase: number }[]>([]);
+  const fireBeatRef = useRef({ avg: 0, last: 0 });
   const snowFlakesRef = useRef<{ x: number; y: number; vx: number; vy: number; r: number; life: number; phase: number }[]>([]);
   const prevLevelsRef = useRef<number[]>([]);
   const burstCooldownRef = useRef<number[]>([]);
@@ -682,6 +685,186 @@ export default function Visualizer() {
           ctx.quadraticCurveTo(sp.x, sp.y, sp.x, sp.y - r);
           ctx.fill();
         }
+        ctx.restore();
+      } else if (waveMode === 'fire') {
+        // A crackling log fire in the middle of the box, with the pine trees either side. The bass
+        // sits in the middle of the levels, so the fire burns tallest at its heart.
+        ctx.save();
+        ctx.setTransform(w / cw, 0, 0, h / ch, 0, 0);
+        const fireW = Math.min(cw * 0.62, ch * 6.5);
+        const left = (cw - fireW) / 2;
+        const count = 13;
+        // The flames sit over the log pile, a little narrower than the glow.
+        const flameW = fireW * 0.82;
+        const flameLeft = (cw - flameW) / 2;
+        const spacing = flameW / count;
+        const levels = getLevels(count);
+        const avg = levels.reduce((s, v) => s + v, 0) / count;
+        const logH = Math.max(9, ch * 0.16);
+        const baseY = ch - logH * 1.25;
+        const isPlaying = !!audioRef.current && !audioRef.current.paused && audioRef.current.volume > 0;
+
+        // Beat: a jump in overall level throws a shower of sparks.
+        const beat = fireBeatRef.current;
+        const isBeat = isPlaying && avg > beat.avg * 1.18 + 0.02 && avg > 0.18 && t - beat.last > 0.22;
+        if (isBeat) beat.last = t;
+        beat.avg += (avg - beat.avg) * 0.08;
+
+        // Warm firelight spilling over the hearth and up into the trees.
+        const glow = ctx.createRadialGradient(cw / 2, ch, 0, cw / 2, ch, fireW * 0.85);
+        glow.addColorStop(0, `rgba(255, 130, 45, ${(0.3 + avg * 0.35).toFixed(3)})`);
+        glow.addColorStop(0.4, `rgba(220, 70, 20, ${(0.12 + avg * 0.14).toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(140, 35, 10, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, cw, ch);
+
+        ctx.globalCompositeOperation = 'lighter';
+        // Shared gradients: the higher a flame reaches, the redder and fainter its tip.
+        const outer = ctx.createLinearGradient(0, baseY, 0, 0);
+        outer.addColorStop(0, 'rgba(255, 175, 60, 0.8)');
+        outer.addColorStop(0.3, 'rgba(255, 110, 30, 0.6)');
+        outer.addColorStop(0.65, 'rgba(215, 50, 20, 0.32)');
+        outer.addColorStop(1, 'rgba(150, 20, 10, 0)');
+        const inner = ctx.createLinearGradient(0, baseY + logH * 0.4, 0, baseY - ch * 0.55);
+        inner.addColorStop(0, 'rgba(255, 252, 230, 0.95)');
+        inner.addColorStop(0.35, 'rgba(255, 225, 130, 0.7)');
+        inner.addColorStop(1, 'rgba(255, 150, 40, 0)');
+
+        // A teardrop flame: round and full at the base, curling to a point.
+        const flame = (x: number, width: number, height: number, sway: number) => {
+          const tipX = x + sway;
+          const tipY = baseY - height;
+          const bottom = baseY + logH * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(x - width / 2, bottom);
+          ctx.bezierCurveTo(x - width * 0.62, baseY - height * 0.3, tipX - width * 0.3, tipY + height * 0.5, tipX, tipY);
+          ctx.bezierCurveTo(tipX + width * 0.3, tipY + height * 0.5, x + width * 0.62, baseY - height * 0.3, x + width / 2, bottom);
+          ctx.closePath();
+          ctx.fill();
+        };
+
+        const tops: { x: number; y: number; lvl: number }[] = [];
+        // Three passes: tall outer tongues, shorter licks between them on their own flicker,
+        // then the bright yellow-white core.
+        for (let pass = 0; pass < 3; pass++) {
+          ctx.fillStyle = pass === 2 ? inner : outer;
+          const n = pass === 1 ? count - 1 : count;
+          for (let i = 0; i < n; i++) {
+            const f = (i + (pass === 1 ? 1 : 0.5)) / count;
+            const li = Math.min(count - 1, i + (pass === 1 ? 1 : 0));
+            // A rounded mound of fire, tallest in the middle.
+            const envelope = 0.4 + 0.6 * Math.sin(Math.PI * f);
+            const seed = i * 2.17 + pass * 4.1;
+            const flicker = 0.8 + 0.13 * Math.sin(t * 8.3 + seed) + 0.07 * Math.sin(t * 13.7 + seed * 0.37);
+            const lvl = Math.min(1, levels[li] * 1.15);
+            const full = Math.min(baseY - 3, baseY * (0.4 + lvl * 0.78) * envelope * flicker);
+            // Narrower at the ends, so the short side flames don't spread into a flat band.
+            const girth = 0.55 + 0.45 * envelope;
+            const x = flameLeft + f * flameW + Math.sin(t * 1.3 + seed) * spacing * 0.12;
+            const sway = Math.sin(t * 2.9 + seed * 0.8) * spacing * (0.3 + lvl * 0.35);
+            if (pass === 0) {
+              flame(x, spacing * 1.6 * girth, full, sway);
+              tops.push({ x: x + sway, y: baseY - full, lvl: lvl * envelope });
+            } else if (pass === 1) {
+              flame(x, spacing * 1.15 * girth, full * 0.75, sway * 1.2);
+            } else {
+              flame(x, spacing * 0.9 * girth, full * 0.52, sway * 0.5);
+            }
+          }
+        }
+
+        // Sparks: a few drift up all the time, a shower on each beat.
+        const sparks = sparksRef.current;
+        const spawn = (n: number) => {
+          for (let k = 0; k < n && sparks.length < 90; k++) {
+            const src = tops[Math.floor(Math.random() * tops.length)];
+            if (!src || src.lvl < 0.15) continue;
+            sparks.push({
+              x: src.x + (Math.random() - 0.5) * spacing,
+              y: src.y + Math.random() * 6,
+              vx: (Math.random() - 0.5) * 0.7,
+              vy: -(0.5 + Math.random() * 0.9 + src.lvl * 0.7),
+              life: 1,
+              decay: 0.01 + Math.random() * 0.014,
+              r: 0.8 + Math.random() * 1.2,
+              phase: Math.random() * 6.28,
+            });
+          }
+        };
+        if (Math.random() < 0.3 + avg * 0.5) spawn(1);
+        if (isBeat) spawn(6 + Math.round(avg * 10));
+        for (let k = sparks.length - 1; k >= 0; k--) {
+          const s = sparks[k];
+          s.x += s.vx + Math.sin(t * 4 + s.phase) * 0.35;
+          s.y += s.vy;
+          s.vy *= 0.993;
+          s.life -= s.decay;
+          if (s.life <= 0 || s.y < 2) { sparks.splice(k, 1); continue; }
+          // Fade out before the top edge, so no spark is cut off.
+          const edge = Math.min(1, s.y / (ch * 0.3));
+          ctx.fillStyle = `rgba(255, ${Math.round(150 + 90 * s.life)}, ${Math.round(60 * s.life)}, ${(s.life * edge).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+
+        // The log pile: a long log behind, two crossed in front, each with glowing embers in its cracks.
+        const ember = Math.min(0.95, 0.4 + avg * 0.55);
+        const drawLog = (cx: number, cy: number, len: number, angle: number, phase: number) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(angle);
+          const bark = ctx.createLinearGradient(0, -logH / 2, 0, logH / 2);
+          bark.addColorStop(0, '#80502f');
+          bark.addColorStop(0.45, '#4a2814');
+          bark.addColorStop(1, '#1c0d07');
+          ctx.fillStyle = bark;
+          ctx.beginPath();
+          ctx.roundRect(-len / 2, -logH / 2, len, logH, logH / 2);
+          ctx.fill();
+          // Bark grain.
+          ctx.strokeStyle = 'rgba(20, 8, 4, 0.55)';
+          ctx.lineWidth = 1;
+          for (let g = -1; g <= 1; g += 2) {
+            ctx.beginPath();
+            ctx.moveTo(-len * 0.4, g * logH * 0.12);
+            ctx.lineTo(len * 0.3, g * logH * 0.18);
+            ctx.stroke();
+          }
+          // Glowing ember seams along the top.
+          const e = ember * (0.8 + 0.2 * Math.sin(t * 2.4 + phase));
+          ctx.strokeStyle = `rgba(255, ${Math.round(120 + avg * 80)}, 40, ${e.toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.2, logH * 0.13);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-len * 0.32, -logH * 0.3);
+          ctx.quadraticCurveTo(-len * 0.1, -logH * 0.42, len * 0.05, -logH * 0.28);
+          ctx.moveTo(len * 0.12, -logH * 0.34);
+          ctx.quadraticCurveTo(len * 0.25, -logH * 0.44, len * 0.34, -logH * 0.26);
+          ctx.stroke();
+          // Cut end, with growth rings.
+          const endX = len / 2 - logH * 0.28;
+          ctx.fillStyle = '#8a5a36';
+          ctx.beginPath();
+          ctx.ellipse(endX, 0, logH * 0.3, logH * 0.47, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(60, 30, 15, 0.75)';
+          ctx.beginPath();
+          ctx.ellipse(endX, 0, logH * 0.16, logH * 0.26, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        };
+        // Back log high in the pile, two front logs crossing over each other in the middle.
+        drawLog(cw / 2, ch - logH * 1.15, fireW * 0.66, 0, 0);
+        drawLog(cw / 2 - fireW * 0.15, ch - logH * 0.62, fireW * 0.44, -0.14, 2.1);
+        drawLog(cw / 2 + fireW * 0.15, ch - logH * 0.62, fireW * 0.44, Math.PI + 0.14, 4.2);
+        // Glowing coals along the hearth under the logs.
+        const coals = ctx.createRadialGradient(cw / 2, ch, 0, cw / 2, ch, fireW * 0.5);
+        coals.addColorStop(0, `rgba(255, 150, 50, ${(0.45 + avg * 0.4).toFixed(3)})`);
+        coals.addColorStop(1, 'rgba(255, 80, 20, 0)');
+        ctx.fillStyle = coals;
+        ctx.fillRect(left - fireW * 0.1, ch - logH * 0.45, fireW * 1.2, logH * 0.45);
         ctx.restore();
       } else if (waveMode === 'dots') {
         const cell = 16, dotR = 4.2;
@@ -1470,7 +1653,7 @@ export default function Visualizer() {
                   ref={canvasRef}
                   width="1000"
                   height="200"
-                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : ['garland', 'bells'].includes(getWaveMode(holiday, themeIndex, sceneIndex)) ? 'opacity-100' : 'opacity-55'}`}
+                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : ['garland', 'bells', 'fire'].includes(getWaveMode(holiday, themeIndex, sceneIndex)) ? 'opacity-100' : 'opacity-55'}`}
                 ></canvas>
               </div>
 
