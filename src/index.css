@@ -1488,37 +1488,6 @@ textarea:focus-visible {
   .holiday-big-star, .holiday-wreath-light { animation: none !important; }
 }
 
-/* ===================== Welcome wreath ===================== */
-
-/* The wreath is sized to the screen (width and height), and the title inside scales with it, so
-   the words always sit centred in the wreath's opening with room around them on any screen. */
-.holiday-wreath-stage {
-  --wr: min(86vw, 60vh, 780px);
-  width: var(--wr);
-  height: var(--wr);
-  margin-top: max(1rem, 3vh);
-}
-.holiday-wreath-stage > .relative {
-  padding-top: 0;
-  /* Nudge up a touch: the bow below makes the bottom of the wreath look heavier. */
-  transform: translateY(-3%);
-}
-.holiday-wreath-stage h1 {
-  font-size: calc(var(--wr) * 0.15);
-}
-.holiday-wreath-stage h1 > span:first-child {
-  font-size: calc(var(--wr) * 0.075);
-  margin-bottom: calc(var(--wr) * 0.012);
-}
-.holiday-wreath-icons {
-  gap: calc(var(--wr) * 0.03);
-  margin-bottom: calc(var(--wr) * 0.02);
-}
-.holiday-wreath-icons svg {
-  width: calc(var(--wr) * 0.07);
-  height: calc(var(--wr) * 0.07);
-}
-
 /* ===================== Holiday win moment, frost, snow caps, shooting stars ===================== */
 
 /* Snow-globe shake of the whole stage when someone wins. */

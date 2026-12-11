@@ -1772,10 +1772,18 @@ export default function Visualizer() {
           {holiday && <PineTreeline className="!h-[16%] opacity-75" />}
           <div className="w-full max-w-[900px] flex flex-col items-center animate-[fadeIn_0.6s_ease-out] z-10 mt-10">
             {/* Integrated Logo Section */}
-            <div className={`relative flex flex-col items-center justify-center animate-[logoFloat_4s_ease-in-out_infinite] ${holiday ? 'holiday-wreath-stage mb-6' : 'w-full mt-16 sm:mt-20 mb-12'}`}>
+            <div className={`relative flex flex-col items-center justify-center w-full mt-16 sm:mt-20 animate-[logoFloat_4s_ease-in-out_infinite] ${holiday ? "mb-28 md:mb-32" : "mb-12"}`}>
               
               {holiday ? (
-                <Wreath className="absolute inset-0" />
+                <>
+                  <Wreath className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] h-[360px] md:w-[540px] md:h-[540px]" />
+                  {/* The tree, snowflake and gift sit just above the wreath. */}
+                  <div className="absolute left-1/2 -translate-x-1/2 top-[calc(50%-180px-46px)] md:top-[calc(50%-270px-62px)] z-20 flex justify-center items-center gap-4">
+                    <NoteIconA className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-33d8ff)] animate-pulse drop-shadow-[0_0_15px_rgba(var(--c-33d8ff-rgb),0.8)]" />
+                    <Snowflake className="w-10 h-10 md:w-14 md:h-14 text-white animate-[spin_6s_linear_infinite] drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]" />
+                    <NoteIconB className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-ff4fd8)] animate-pulse drop-shadow-[0_0_15px_rgba(var(--c-ff4fd8-rgb),0.8)]" />
+                  </div>
+                </>
               ) : (
               <>
               {/* Spinning Vinyl Background Element */}
@@ -1789,13 +1797,13 @@ export default function Visualizer() {
 
               {/* Giant Music Bingo Title */}
               <div className="relative z-20 text-center select-none pt-4">
-                <div className={`flex justify-center items-center gap-4 mb-2 ${holiday ? 'holiday-wreath-icons' : ''}`}>
+                {!holiday && (
+                <div className="flex justify-center items-center gap-4 mb-2">
                   <NoteIconA className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-33d8ff)] animate-pulse drop-shadow-[0_0_15px_rgba(var(--c-33d8ff-rgb),0.8)]" />
-                  {holiday
-                    ? <Snowflake className="w-10 h-10 md:w-14 md:h-14 text-white animate-[spin_6s_linear_infinite] drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]" />
-                    : <Disc className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-ffd76a)] animate-[spin_3s_linear_infinite] drop-shadow-[0_0_15px_rgba(var(--c-ffd76a-rgb),0.8)]" />}
+                  <Disc className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-ffd76a)] animate-[spin_3s_linear_infinite] drop-shadow-[0_0_15px_rgba(var(--c-ffd76a-rgb),0.8)]" />
                   <NoteIconB className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-ff4fd8)] animate-pulse drop-shadow-[0_0_15px_rgba(var(--c-ff4fd8-rgb),0.8)]" />
                 </div>
+                )}
                 
                 <h1 className="text-[clamp(64px,12vw,140px)] font-black leading-[0.9] tracking-tighter uppercase m-0 flex flex-col items-center drop-shadow-2xl">
                   {holiday && <span className="bg-gradient-to-r from-[var(--c-ff4fd8)] via-[var(--c-ffd76a)] to-[var(--c-33d8ff)] bg-clip-text text-transparent text-[clamp(30px,5.5vw,64px)] tracking-[0.08em] leading-none mb-1 px-5 drop-shadow-[0_0_25px_rgba(var(--c-ffd76a-rgb),0.45)] z-20">HOLIDAY</span>}
