@@ -6,7 +6,7 @@ import { GameState } from '../lib/types';
 import { splitSong, getSongFact, getSongTeaser } from '../lib/data';
 import { lookupPreview } from '../lib/itunes';
 import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type, Flame, PartyPopper, Sparkles, TreePine, Snowflake, Gift } from 'lucide-react';
-import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG } from '../lib/holiday';
+import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG, getWaveMode, getHolidayBarClass, AURORA_RGB } from '../lib/holiday';
 import { HolidayBackdrop, StringLights, useHoliday } from './Holiday';
 import { GiftPaper, GiftRibbons, Bow, giftStyle, Wreath, PineTreeline, SleighFlyby, GlowingStar } from './HolidayStage';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
@@ -403,6 +403,8 @@ export default function Visualizer() {
 
   const themeIndexRef = useRef(0);
   useEffect(() => { themeIndexRef.current = themeIndex; }, [themeIndex]);
+  const sceneIndexRef = useRef(0);
+  useEffect(() => { sceneIndexRef.current = sceneIndex; }, [sceneIndex]);
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
   const canvasTRef = useRef(0);
 
@@ -422,7 +424,7 @@ export default function Visualizer() {
     document.body.style.setProperty('--bass-light', (0.55 + bassAvg * 0.45).toFixed(3));
     
     const currentThemeIndex = themeIndexRef.current;
-    const waveMode = ['bars', 'bars', 'dots', 'ribbon', 'bars'][currentThemeIndex] || 'bars';
+    const waveMode = getWaveMode(isHolidayActive(), currentThemeIndex, sceneIndexRef.current);
     
     if (waveMode === 'bars') {
       const barElements = barsRef.current.filter(Boolean);
@@ -450,7 +452,7 @@ export default function Visualizer() {
       const h = canvas.height;
       
       const themes = getStagePalettes(isHolidayActive()).map(palette => ({ a: palette.ar, b: palette.br, c: palette.cr }));
-      const sceneRGB = themes[currentThemeIndex] || themes[0];
+      const sceneRGB = isHolidayActive() && waveMode === 'ribbon' ? AURORA_RGB : (themes[currentThemeIndex] || themes[0]);
       
       const getLevels = (count: number) => {
         const levels = new Array(count).fill(0);
@@ -1218,12 +1220,12 @@ export default function Visualizer() {
                   // A soft oval glow that fades out on every side, so the sweep never shows a hard edge.
                   style={{ background: 'radial-gradient(ellipse 50% 55% at 50% 62%, rgba(255,255,255,0.22), rgba(255,255,255,0.08) 55%, transparent 75%)' }}
                 />
-                <div className={`absolute inset-0 flex items-end justify-center w-full px-1 gap-1 sm:gap-1.5 transition-opacity ${['bars', 'bars', 'dots', 'ribbon', 'bars'][themeIndex] === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-100' : 'opacity-0'}`}>
+                <div className={`absolute inset-0 flex items-end justify-center w-full px-1 gap-1 sm:gap-1.5 transition-opacity ${getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-100' : 'opacity-0'}`}>
                   {Array.from({ length: 32 }).map((_, i) => (
                     <div
                       key={i}
                       ref={el => barsRef.current[i] = el}
-                      className={`flex-1 min-w-[2px] sm:min-w-[3px] rounded-t-full transition-[height] duration-75 ease-out h-[10%] ${holiday ? (i % 2 ? 'holiday-bar-green' : 'holiday-bar-red') : 'bg-gradient-to-b from-[var(--scene-a)] via-[var(--scene-b)] to-[var(--scene-c)]'}`}
+                      className={`flex-1 min-w-[2px] sm:min-w-[3px] rounded-t-full transition-[height] duration-75 ease-out h-[10%] ${holiday ? getHolidayBarClass(sceneIndex, i) : 'bg-gradient-to-b from-[var(--scene-a)] via-[var(--scene-b)] to-[var(--scene-c)]'}`}
                     ></div>
                   ))}
                 </div>
@@ -1231,7 +1233,7 @@ export default function Visualizer() {
                   ref={canvasRef}
                   width="1000"
                   height="200"
-                  className={`absolute inset-0 w-full h-full transition-opacity ${['bars', 'bars', 'dots', 'ribbon', 'bars'][themeIndex] === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : 'opacity-55'}`}
+                  className={`absolute inset-0 w-full h-full transition-opacity ${getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : 'opacity-55'}`}
                 ></canvas>
               </div>
 

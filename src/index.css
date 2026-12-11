@@ -1343,7 +1343,31 @@ textarea:focus-visible {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
+/* Snowy Dancefloor: icy bars with a snow cap */
+.holiday-bar-frost {
+  background:
+    radial-gradient(ellipse 70% 9px at 50% 0, #ffffff 0 60%, transparent 62%) top / 100% 12px no-repeat,
+    linear-gradient(to top, rgba(110, 180, 255, 0.55), rgba(205, 235, 255, 0.92) 70%, #f4fbff);
+  box-shadow: 0 0 8px rgba(190, 225, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+/* Tinsel Rush: shimmering gold tinsel strands */
+.holiday-bar-tinsel {
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, 0.18), transparent 60%),
+    repeating-linear-gradient(90deg, #f5c542 0 2px, #fff3b0 2px 3px, #d99a2b 3px 5px, #ffe27a 5px 6px);
+  background-size: 100% 100%, 100% 100%;
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+  animation: holidayTinselGlint 2.4s ease-in-out infinite;
+}
+
+@keyframes holidayTinselGlint {
+  0%, 100% { filter: brightness(0.95); }
+  50% { filter: brightness(1.25); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .holiday-bar-tinsel { animation: none; }
   .holiday-sleigh { display: none; }
   .holiday-big-star, .holiday-wreath-light { animation: none !important; }
 }

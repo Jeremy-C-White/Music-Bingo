@@ -46,6 +46,32 @@ export function getStagePalettes(holiday: boolean) {
 export const CLASSIC_SCENE_NAMES = ['Neon Dancefloor', 'Laser Club', 'Confetti Rush', 'Electric Aurora', 'Starburst Finale'];
 export const HOLIDAY_SCENE_NAMES = ['Snowy Dancefloor', 'Candy Cane Lane', 'Tinsel Rush', 'Northern Lights', 'Starlit Finale'];
 
+export type WaveMode = 'bars' | 'dots' | 'ribbon';
+
+/** Classic stage: the bouncing visualizer follows the colour theme (changes every 5 songs). */
+const CLASSIC_WAVE_MODES: WaveMode[] = ['bars', 'bars', 'dots', 'ribbon', 'bars'];
+
+/** Holiday stage: each scene (changes every song) has its own matching visualizer. */
+const HOLIDAY_SCENE_WAVES: { mode: WaveMode; barClass?: string }[] = [
+  { mode: 'bars', barClass: 'holiday-bar-frost' },   // Snowy Dancefloor
+  { mode: 'bars', barClass: 'holiday-bar-candy' },   // Candy Cane Lane
+  { mode: 'bars', barClass: 'holiday-bar-tinsel' },  // Tinsel Rush
+  { mode: 'ribbon' },                                // Northern Lights (aurora ribbon)
+  { mode: 'dots' },                                  // Starlit Finale (Christmas bulbs)
+];
+
+export function getWaveMode(holiday: boolean, themeIndex: number, sceneIndex: number): WaveMode {
+  return holiday ? (HOLIDAY_SCENE_WAVES[sceneIndex]?.mode ?? 'bars') : (CLASSIC_WAVE_MODES[themeIndex] ?? 'bars');
+}
+
+export function getHolidayBarClass(sceneIndex: number, barIndex: number): string {
+  const base = HOLIDAY_SCENE_WAVES[sceneIndex]?.barClass ?? 'holiday-bar-candy';
+  return base === 'holiday-bar-candy' ? (barIndex % 2 ? 'holiday-bar-green' : 'holiday-bar-red') : base;
+}
+
+/** Aurora colours for the Northern Lights ribbon. */
+export const AURORA_RGB = { a: '61,220,132', b: '64,224,208', c: '155,120,255' };
+
 export const HOLIDAY_CONFETTI_COLORS = ['#ff4a5f', '#3ddc84', '#ffd166', '#ffffff', '#e8243c'];
 
 export const CLASSIC_EMOJI_GROUPS = [
