@@ -1305,15 +1305,18 @@ textarea:focus-visible {
   opacity: 0.85;
 }
 
+/* The stardust trail reaches ~1.5 sleigh-widths behind Santa, so he travels 190% past
+   the right edge and then fades, leaving nothing parked on screen between flybys. */
 @keyframes holidaySleighAmbient {
-  0% { transform: translateX(-140%); }
-  12% { transform: translateX(calc(100vw + 40%)); }
-  100% { transform: translateX(calc(100vw + 40%)); }
+  0% { transform: translateX(-140%); opacity: 1; }
+  13% { transform: translateX(calc(100vw + 190%)); opacity: 1; }
+  13.5%, 100% { transform: translateX(calc(100vw + 190%)); opacity: 0; }
 }
 
 @keyframes holidaySleighOnce {
-  0% { transform: translateX(-140%); }
-  100% { transform: translateX(calc(100vw + 40%)); }
+  0% { transform: translateX(-140%); opacity: 1; }
+  97% { opacity: 1; }
+  100% { transform: translateX(calc(100vw + 190%)); opacity: 0; }
 }
 
 @keyframes holidaySleighBob {

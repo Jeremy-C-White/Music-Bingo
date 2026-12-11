@@ -836,9 +836,10 @@ export default function Visualizer() {
                 </>
               )}
 
-              {sceneIndex === 1 && (
+              {/* Classic laser sweep (left out of holiday mode, where moving beams felt busy). */}
+              {sceneIndex === 1 && !holiday && (
                 <div
-                  className={`absolute inset-0 overflow-hidden ${holiday ? 'opacity-80' : 'opacity-40'}`}
+                  className="absolute inset-0 overflow-hidden opacity-40"
                   style={{ maskImage: 'radial-gradient(ellipse 62% 70% at 50% 60%, transparent 30%, black 78%)' }}
                 >
                   {Array.from({ length: 11 }).map((_, i) => {
@@ -847,13 +848,11 @@ export default function Visualizer() {
                     return (
                       <div
                         key={i}
-                        className={`absolute left-1/2 bottom-[-18%] h-[118%] origin-bottom ${holiday ? 'w-[9px] rounded-full' : 'w-[2px] blur-[1px]'}`}
+                        className="absolute left-1/2 bottom-[-18%] h-[118%] origin-bottom w-[2px] blur-[1px]"
                         style={{
                           '--laser-angle': `${angle}deg`,
-                          background: holiday
-                            ? `repeating-linear-gradient(-35deg, rgba(255,59,85,.85) 0 9px, rgba(255,255,255,.85) 9px 18px)`
-                            : `linear-gradient(to top, rgba(${rgb}, .55), rgba(${rgb}, .06) 72%, transparent)`,
-                          boxShadow: holiday ? '0 0 14px rgba(255,90,110,.45)' : `0 0 10px rgba(${rgb}, .35)`,
+                          background: `linear-gradient(to top, rgba(${rgb}, .55), rgba(${rgb}, .06) 72%, transparent)`,
+                          boxShadow: `0 0 10px rgba(${rgb}, .35)`,
                           animation: `mbLaserSweep ${3.2 + (i % 4) * .6}s ease-in-out ${-(i * .23)}s infinite`,
                         } as React.CSSProperties}
                       />
