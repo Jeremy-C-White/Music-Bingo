@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { subscribeToGameState, subscribeToClaims, startNewGame, resetGame, setNowPlaying, markTrackEnded, scheduleAutoCallerStart, setAutoCallerEnabled, dismissClaim, subscribeToPlayerCount } from '../lib/store';
+import { subscribeToGameState, subscribeToClaims, startNewGame, resetGame, setHolidayMode, setNowPlaying, markTrackEnded, scheduleAutoCallerStart, setAutoCallerEnabled, dismissClaim, subscribeToPlayerCount } from '../lib/store';
 import { GameState, Claim } from '../lib/types';
-import { songs, shuffle, splitSong, getSongFact, songTeasers } from '../lib/data';
+import { getSongList, shuffle, splitSong, getSongFact, songTeasers } from '../lib/data';
+import { HolidayBackdrop, useHoliday } from './Holiday';
 import { lookupPreview } from '../lib/itunes';
-import { Disc, Radio, Trophy, AlertTriangle, Sparkles, Clock, MessageSquareQuote, Mic2, RefreshCw, ChevronLeft, ChevronRight, Play, Volume2, VolumeX, Keyboard } from 'lucide-react';
+import { Disc, Radio, Trophy, AlertTriangle, Sparkles, Clock, MessageSquareQuote, Mic2, RefreshCw, ChevronLeft, ChevronRight, Play, Volume2, VolumeX, Keyboard, TreePine } from 'lucide-react';
 import { playCallSound } from '../lib/soundEffects';
 import { getAutoStartTiming, getTrackTiming } from '../lib/timing';
 
@@ -244,6 +245,12 @@ function getHostGameRead(gameState: GameState, claims: Claim[], poolLength: numb
  * `maxPx`. The box only has a fixed height on laptop/desktop screens; on phones
  * it grows with the text, so the preferred size is always used there.
  */
+/** Holiday Edition: festive name in the talk track. */
+function holidayCue(cue: HostCue): HostCue {
+  const swap = (text?: string) => text?.replace(/Music Bingo/g, 'Holiday Music Bingo');
+  return { ...cue, title: swap(cue.title) ?? cue.title, script: swap(cue.script) ?? cue.script, hostNote: swap(cue.hostNote) };
+}
+
 function useFitText(maxPx: number, minPx: number, contentKey: string) {
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -314,6 +321,19 @@ function useScreenWakeLock() {
 
 export default function Caller() {
   useScreenWakeLock();
+  const holiday = useHoliday();
+  const [holidaySaving, setHolidaySaving] = useState(false);
+  const toggleHolidayMode = async () => {
+    if (holidaySaving || gameState?.started) return;
+    setHolidaySaving(true);
+    try {
+      await setHolidayMode(!(gameState?.holidayMode === true));
+    } catch (e) {
+      console.error('Could not change Holiday Mode:', e);
+    } finally {
+      setHolidaySaving(false);
+    }
+  };
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [claims, setClaims] = useState<Claim[]>([]);
   const [pool, setPool] = useState<string[]>([]);
@@ -401,7 +421,7 @@ export default function Caller() {
         
         setPool(prev => {
           if (prev.length === 0 || !state.started) {
-            return shuffle(songs).filter(s => !calledSet.has(s));
+            return shuffle(getSongList(state.holidayMode)).filter(s => !calledSet.has(s));
           }
           return prev.filter(s => !calledSet.has(s));
         });
@@ -546,7 +566,7 @@ export default function Caller() {
     }
     try {
       await resetGame();
-      setPool(shuffle(songs));
+      setPool(shuffle(getSongList(gameState?.holidayMode)));
     } catch (e) {
       console.error('Failed to reset game:', e);
     }
@@ -622,9 +642,10 @@ export default function Caller() {
   const autoStartRemaining = autoStartTiming.remainingSeconds;
   const pregameCues = getPregameCues(activePlayers);
   const currentPregameStep = Math.min(teleprompterStep, pregameCues.length - 1);
-  const activeHostCue = gameState?.started
+  const baseHostCue = gameState?.started
     ? getLiveHostCue(gameState, claims, pool.length, cueVariation)
     : pregameCues[currentPregameStep];
+  const activeHostCue = holiday ? holidayCue(baseHostCue) : baseHostCue;
   const smartGameRead = gameState?.started
     ? getHostGameRead(gameState, claims, pool.length, activePlayers)
     : null;
@@ -706,21 +727,40 @@ export default function Caller() {
   const { boxRef: notesBoxRef, textRef: notesTextRef, size: notesFitSize } = useFitText(notesMaxPx, 11, notesContentKey);
 
   return (
-    <div className="host-shell min-h-screen bg-gradient-to-br from-[#0a0b1e] via-[#15102e] to-[#0a1326] text-[#f7f8ff] font-sans p-3 sm:p-4 xl:p-5 relative overflow-x-hidden selection:bg-[#ff4fd8] selection:text-white">
-      <div className="fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_18%_22%,rgba(255,79,216,0.16)_0%,transparent_28%),radial-gradient(ellipse_at_82%_20%,rgba(51,216,255,0.16)_0%,transparent_30%),radial-gradient(ellipse_at_50%_85%,rgba(139,92,246,0.16)_0%,transparent_34%),linear-gradient(135deg,#0b1020,#170f2e_55%,#09121f)] opacity-100 transition-all duration-1000 pointer-events-none"></div>
+    <div className="host-shell min-h-screen bg-gradient-to-br from-[var(--c-0a0b1e)] via-[var(--c-15102e)] to-[var(--c-0a1326)] text-[#f7f8ff] font-sans p-3 sm:p-4 xl:p-5 relative overflow-x-hidden selection:bg-[var(--c-ff4fd8)] selection:text-white">
+      <div className="fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_18%_22%,rgba(var(--c-ff4fd8-rgb),0.16)_0%,transparent_28%),radial-gradient(ellipse_at_82%_20%,rgba(var(--c-33d8ff-rgb),0.16)_0%,transparent_30%),radial-gradient(ellipse_at_50%_85%,rgba(var(--c-8b5cf6-rgb),0.16)_0%,transparent_34%),linear-gradient(135deg,var(--c-0b1020),var(--c-170f2e)_55%,var(--c-09121f))] opacity-100 transition-all duration-1000 pointer-events-none"></div>
+      {holiday && <HolidayBackdrop lights={false} />}
  
       <div className="host-layout max-w-[1520px] 2xl:max-w-[1760px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_410px] 2xl:grid-cols-[minmax(0,1fr)_450px] grid-rows-[auto_auto_auto] lg:grid-rows-[auto_minmax(0,1fr)] gap-3 xl:gap-4 relative z-10">
         
         {/* Header (Span full width) */}
-        <div className="host-header col-span-1 lg:col-span-full flex flex-wrap justify-between items-center gap-3 px-4 py-3.5 xl:px-5 xl:py-4 bg-[#131728]/82 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl">
+        <div className="host-header col-span-1 lg:col-span-full flex flex-wrap justify-between items-center gap-3 px-4 py-3.5 xl:px-5 xl:py-4 bg-[var(--c-131728)]/82 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl border border-white/20 bg-gradient-to-br from-[#ff4fd8]/20 to-[#33d8ff]/20 shadow-[0_0_18px_rgba(51,216,255,0.12)]">
+            <div className="p-2.5 rounded-xl border border-white/20 bg-gradient-to-br from-[var(--c-ff4fd8)]/20 to-[var(--c-33d8ff)]/20 shadow-[0_0_18px_rgba(var(--c-33d8ff-rgb),0.12)]">
               <Radio className="w-5 h-5 text-white" />
             </div>
             <h1 className="text-lg sm:text-xl xl:text-2xl font-black m-0 tracking-tight text-white uppercase flex flex-wrap items-center gap-x-2 leading-none">
-              Host <span className="text-[#33d8ff]">Studio Console</span>
+              {holiday && <span aria-hidden="true">🎄</span>}
+              Host <span className="text-[var(--c-33d8ff)]">Studio Console</span>
             </h1>
           </div>
+
+          {/* Holiday Mode: switches the look and playlist on every screen */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={gameState?.holidayMode === true}
+            onClick={toggleHolidayMode}
+            disabled={holidaySaving || gameState?.started === true}
+            title={gameState?.started ? 'End the round to switch Holiday Mode (cards use the playlist chosen at start).' : 'Switch every screen to the Holiday Edition: festive look and holiday playlist.'}
+            className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl border text-[10px] xl:text-xs font-black uppercase tracking-[0.14em] transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${gameState?.holidayMode ? 'border-[#ff4a5f]/50 bg-gradient-to-r from-[#ff4a5f]/25 to-[#1f9d55]/25 text-white shadow-[0_0_18px_rgba(255,74,95,0.25)]' : 'border-white/15 bg-black/35 text-white/70 hover:text-white hover:border-white/30'}`}
+          >
+            <TreePine className={`w-4 h-4 ${gameState?.holidayMode ? 'text-[#3ddc84]' : 'text-white/50'}`} />
+            Holiday Mode
+            <span className={`relative inline-flex h-5 w-9 flex-none rounded-full transition-colors ${gameState?.holidayMode ? 'bg-[#3ddc84]' : 'bg-white/20'}`}>
+              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${gameState?.holidayMode ? 'left-[18px]' : 'left-0.5'}`} />
+            </span>
+          </button>
 
           {/* Upgraded: Host Volume & Audio Routing Status */}
           <div className="flex items-center gap-3 ml-auto mr-2 lg:mr-6">
@@ -736,7 +776,7 @@ export default function Caller() {
                   min="0" max="1" step="0.05"
                   value={volume}
                   onChange={(e) => setVolume(parseFloat(e.target.value))}
-                  className="w-20 sm:w-24 cursor-pointer accent-[#33d8ff]"
+                  className="w-20 sm:w-24 cursor-pointer accent-[var(--c-33d8ff)]"
                   title="Host Preview Volume"
                 />
               </div>
@@ -754,7 +794,7 @@ export default function Caller() {
             <span className="rounded-xl border border-white/10 bg-black/35 px-3 py-2 shadow-inner text-center whitespace-nowrap">
               Remaining: <strong className="text-white ml-1">{pool.length}</strong>
             </span>
-            <span className="rounded-xl border border-[#ffd76a]/20 bg-gradient-to-r from-[#ffd76a]/16 to-black/35 text-[#ffd76a] px-3 py-2 flex items-center justify-center gap-2 shadow-inner whitespace-nowrap">
+            <span className="rounded-xl border border-[var(--c-ffd76a)]/20 bg-gradient-to-r from-[var(--c-ffd76a)]/16 to-black/35 text-[var(--c-ffd76a)] px-3 py-2 flex items-center justify-center gap-2 shadow-inner whitespace-nowrap">
               <Trophy className="w-3.5 h-3.5" /> Winners: {validWinnersCount}
             </span>
           </div>
@@ -764,7 +804,7 @@ export default function Caller() {
         <div className="host-stage min-w-0 flex flex-col gap-3 xl:gap-4 lg:min-h-0">
 
           {/* Now Playing deck */}
-          <div className="host-deck flex-none bg-[#131728]/82 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-3 sm:p-4 flex flex-col md:flex-row items-center gap-4 md:gap-5">
+          <div className="host-deck flex-none bg-[var(--c-131728)]/82 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-3 sm:p-4 flex flex-col md:flex-row items-center gap-4 md:gap-5">
             {/* Hidden audio element for when this console provides the sound */}
             <audio
               ref={audioRef}
@@ -781,21 +821,21 @@ export default function Caller() {
 
             {/* Spinning record + progress ring */}
             <div className="host-record-wrap relative flex-none flex items-center justify-center">
-              <svg className="host-ring absolute pointer-events-none -rotate-90 drop-shadow-[0_0_8px_rgba(51,216,255,0.55)] z-10" viewBox="0 0 100 100">
+              <svg className="host-ring absolute pointer-events-none -rotate-90 drop-shadow-[0_0_8px_rgba(var(--c-33d8ff-rgb),0.55)] z-10" viewBox="0 0 100 100">
                 <circle cx="50" cy="50" r="48" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2.5" />
                 {displayProgress > 0 && (
                   <circle
-                    cx="50" cy="50" r="48" fill="none" stroke="#33d8ff" strokeWidth="2.5"
+                    cx="50" cy="50" r="48" fill="none" stroke="var(--c-33d8ff)" strokeWidth="2.5"
                     strokeDasharray={`${(displayProgress / 100) * 301.59} 301.59`}
                     strokeLinecap="round"
                     className="transition-all duration-200 ease-linear"
                   />
                 )}
               </svg>
-              <div className={`host-record relative z-20 rounded-full bg-gradient-to-br from-[#1a0510] to-[#04050d] shadow-[0_0_30px_rgba(255,79,216,0.24)] border-[3px] border-white/10 p-1.5 flex items-center justify-center ${trackIsLive ? 'is-spinning' : ''}`}>
+              <div className={`host-record relative z-20 rounded-full bg-gradient-to-br from-[#1a0510] to-[var(--c-04050d)] shadow-[0_0_30px_rgba(var(--c-ff4fd8-rgb),0.24)] border-[3px] border-white/10 p-1.5 flex items-center justify-center ${trackIsLive ? 'is-spinning' : ''}`}>
                 <div className="w-full h-full rounded-full bg-cover bg-center border border-white/20 relative overflow-hidden flex items-center justify-center" style={previewData?.artworkUrl ? { backgroundImage: `url(${previewData.artworkUrl})` } : {}}>
                   {!previewData?.artworkUrl && <Disc className="w-1/2 h-1/2 text-white/20" />}
-                  <div className="absolute w-[22%] h-[22%] rounded-full bg-[#0a0b1e] border-2 border-[#ff4fd8]/50 z-10 shadow-[0_0_12px_#ff4fd8]"></div>
+                  <div className="absolute w-[22%] h-[22%] rounded-full bg-[var(--c-0a0b1e)] border-2 border-[var(--c-ff4fd8)]/50 z-10 shadow-[0_0_12px_var(--c-ff4fd8)]"></div>
                 </div>
               </div>
             </div>
@@ -804,7 +844,7 @@ export default function Caller() {
             <div className="min-w-0 flex-1 text-center md:text-left">
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1.5">
                 {gameState?.nowPlaying && (
-                  <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[#ff4fd8] to-[#8b5cf6] text-white font-black text-[10px] uppercase tracking-widest flex items-center gap-1.5">
+                  <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[var(--c-ff4fd8)] to-[var(--c-8b5cf6)] text-white font-black text-[10px] uppercase tracking-widest flex items-center gap-1.5">
                     <Sparkles className="w-3 h-3" /> Track {String(currentTrackNumber).padStart(2, '0')}
                   </span>
                 )}
@@ -824,7 +864,7 @@ export default function Caller() {
             <div className="host-controls w-full md:w-[clamp(250px,26vw,330px)] flex-none flex flex-col gap-2">
               {!gameState?.started ? (
                 <button
-                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#ff4fd8] to-[#8b5cf6] text-white text-sm font-black tracking-widest uppercase hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(255,79,216,0.34)]"
+                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[var(--c-ff4fd8)] to-[var(--c-8b5cf6)] text-white text-sm font-black tracking-widest uppercase hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(var(--c-ff4fd8-rgb),0.34)]"
                   onClick={handleStartGame}
                 >
                   <Play className="w-5 h-5 fill-current" /> Start Game
@@ -832,7 +872,7 @@ export default function Caller() {
               ) : (
                 <>
                   <button
-                    className={`w-full py-3.5 rounded-2xl text-sm font-black tracking-widest uppercase transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2.5 active:scale-[0.99] ${pool.length > 0 && !callInFlight ? 'bg-gradient-to-r from-[#33d8ff] to-[#8b5cf6] text-white shadow-[0_0_24px_rgba(51,216,255,0.34)] hover:brightness-110' : 'bg-black/60 border border-white/10 text-white/50 shadow-inner'}`}
+                    className={`w-full py-3.5 rounded-2xl text-sm font-black tracking-widest uppercase transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2.5 active:scale-[0.99] ${pool.length > 0 && !callInFlight ? 'bg-gradient-to-r from-[var(--c-33d8ff)] to-[var(--c-8b5cf6)] text-white shadow-[0_0_24px_rgba(var(--c-33d8ff-rgb),0.34)] hover:brightness-110' : 'bg-black/60 border border-white/10 text-white/50 shadow-inner'}`}
                     onClick={handleCallNext}
                     disabled={callInFlight || pool.length === 0}
                     title="Shortcut: Space"
@@ -847,7 +887,7 @@ export default function Caller() {
                           : 'Call Next Track'}
                   </button>
                   <div className="flex items-center justify-between gap-2 px-3 py-2 bg-black/35 border border-white/10 rounded-xl text-[11px] shadow-inner">
-                    <span className="flex items-center gap-1.5 text-[#ffd76a] font-black uppercase tracking-widest"><Clock className="w-3.5 h-3.5" /> Auto-Caller</span>
+                    <span className="flex items-center gap-1.5 text-[var(--c-ffd76a)] font-black uppercase tracking-widest"><Clock className="w-3.5 h-3.5" /> Auto-Caller</span>
                     {autoCallerActive && (
                       <span className="font-mono text-white/85 font-bold whitespace-nowrap">
                         {gameState.nowPlaying
@@ -858,13 +898,13 @@ export default function Caller() {
                     <button
                       onClick={handleToggleAutoCaller}
                       disabled={tracksExhausted}
-                      className={`px-2.5 py-1 rounded-lg font-black uppercase tracking-widest transition-colors ${tracksExhausted ? 'text-white/25 cursor-not-allowed' : autoCallerActive ? 'bg-[#ff4fd8]/15 text-[#ff4fd8] hover:bg-[#ff4fd8]/25 cursor-pointer' : 'bg-white/10 text-white/75 hover:text-white cursor-pointer'}`}
+                      className={`px-2.5 py-1 rounded-lg font-black uppercase tracking-widest transition-colors ${tracksExhausted ? 'text-white/25 cursor-not-allowed' : autoCallerActive ? 'bg-[var(--c-ff4fd8)]/15 text-[var(--c-ff4fd8)] hover:bg-[var(--c-ff4fd8)]/25 cursor-pointer' : 'bg-white/10 text-white/75 hover:text-white cursor-pointer'}`}
                     >
                       {tracksExhausted ? 'Complete' : autoCallerActive ? 'Pause' : 'Enable'}
                     </button>
                   </div>
                   {tracksExhausted && (
-                    <div className="rounded-xl border border-[#ffd76a]/30 bg-[#ffd76a]/10 px-3 py-2 text-[11px] leading-snug text-[#ffe49a] font-semibold">
+                    <div className="rounded-xl border border-[var(--c-ffd76a)]/30 bg-[var(--c-ffd76a)]/10 px-3 py-2 text-[11px] leading-snug text-[#ffe49a] font-semibold">
                       Deck complete. Use <strong>End Round &amp; Reset</strong> for a new game.
                     </div>
                   )}
@@ -874,18 +914,18 @@ export default function Caller() {
           </div>
 
           {/* Teleprompter (always on the page, no pop-up) */}
-          <section className="host-prompter flex-1 min-h-[420px] lg:min-h-0 bg-[#131728]/82 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-3 sm:p-4 flex flex-col gap-3" aria-label="Host teleprompter">
+          <section className="host-prompter flex-1 min-h-[420px] lg:min-h-0 bg-[var(--c-131728)]/82 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-3 sm:p-4 flex flex-col gap-3" aria-label="Host teleprompter">
             {/* Toolbar */}
             <div className="flex-none flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0 flex items-center gap-2">
-                <Mic2 className="w-4 h-4 flex-none text-[#33d8ff]" />
-                <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-[#33d8ff] truncate">{activeHostCue.kicker}</span>
-                <span className="hidden sm:inline text-[11px] font-black uppercase tracking-[0.16em] text-[#ffd76a] truncate">· {activeHostCue.title}</span>
+                <Mic2 className="w-4 h-4 flex-none text-[var(--c-33d8ff)]" />
+                <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-[var(--c-33d8ff)] truncate">{activeHostCue.kicker}</span>
+                <span className="hidden sm:inline text-[11px] font-black uppercase tracking-[0.16em] text-[var(--c-ffd76a)] truncate">· {activeHostCue.title}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <div className="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/10 text-[11px] font-bold" role="group" aria-label="Script text size">
                   {(['normal', 'large', 'xl'] as const).map((size, index) => (
-                    <button key={size} onClick={() => setScriptFontSize(size)} className={`px-2 py-1 rounded cursor-pointer ${scriptFontSize === size ? 'bg-[#33d8ff] text-black font-extrabold' : 'text-white/70 hover:text-white'}`} title={['Smaller script text', 'Large script text', 'Largest script text'][index]}>
+                    <button key={size} onClick={() => setScriptFontSize(size)} className={`px-2 py-1 rounded cursor-pointer ${scriptFontSize === size ? 'bg-[var(--c-33d8ff)] text-black font-extrabold' : 'text-white/70 hover:text-white'}`} title={['Smaller script text', 'Large script text', 'Largest script text'][index]}>
                       {['A', 'A+', 'A++'][index]}
                     </button>
                   ))}
@@ -900,17 +940,17 @@ export default function Caller() {
 
             {/* Script + notes */}
             <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(220px,30%)] gap-3">
-              <div ref={scriptBoxRef} className={`host-fit-box relative min-h-0 rounded-xl border-2 bg-black/55 p-4 sm:p-5 transition-[border-color,box-shadow] duration-500 ${holdScriptForClip ? 'border-white/15 shadow-none' : 'border-[#33d8ff]/70 shadow-[0_0_40px_rgba(51,216,255,0.22)]'}`}>
+              <div ref={scriptBoxRef} className={`host-fit-box relative min-h-0 rounded-xl border-2 bg-black/55 p-4 sm:p-5 transition-[border-color,box-shadow] duration-500 ${holdScriptForClip ? 'border-white/15 shadow-none' : 'border-[var(--c-33d8ff)]/70 shadow-[0_0_40px_rgba(var(--c-33d8ff-rgb),0.22)]'}`}>
                 {gameState?.nowPlaying && (
                   <div className="absolute top-0 left-0 right-0 h-1 rounded-t-xl overflow-hidden bg-white/5">
-                    <div className="h-full bg-[#33d8ff] transition-all duration-200 ease-linear" style={{ width: `${displayProgress}%` }} />
+                    <div className="h-full bg-[var(--c-33d8ff)] transition-all duration-200 ease-linear" style={{ width: `${displayProgress}%` }} />
                   </div>
                 )}
                 <div ref={scriptTextRef} style={{ fontSize: `${scriptFitSize}px` }}>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-[#33d8ff] mb-[0.45em]">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--c-33d8ff)] mb-[0.45em]">
                     <span className="flex items-center gap-1.5"><MessageSquareQuote className="w-3.5 h-3.5" /> Read on Mic</span>
                     {holdScriptForClip ? (
-                      <span className="flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#ffd76a]/40 bg-[#ffd76a]/10 text-[#ffd76a] tracking-[0.14em]">
+                      <span className="flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--c-ffd76a)]/40 bg-[var(--c-ffd76a)]/10 text-[var(--c-ffd76a)] tracking-[0.14em]">
                         <Clock className="w-3 h-3" /> After the clip ends
                       </span>
                     ) : (
@@ -920,22 +960,22 @@ export default function Caller() {
                   <div className={`transition-opacity duration-500 ${holdScriptForClip ? 'opacity-50' : 'opacity-100'}`}>
                   <p className="m-0 text-white font-bold leading-[1.32] text-pretty">“{activeHostCue.script}”</p>
                   {smartGameRead && (
-                    <p className="mt-[0.6em] mb-0 pt-[0.55em] border-t border-[#33d8ff]/20 text-[0.78em] leading-[1.35] text-[#b9f4ff] font-bold">“{smartGameRead.onMic}”</p>
+                    <p className="mt-[0.6em] mb-0 pt-[0.55em] border-t border-[var(--c-33d8ff)]/20 text-[0.78em] leading-[1.35] text-[#b9f4ff] font-bold">“{smartGameRead.onMic}”</p>
                   )}
                   </div>
                 </div>
               </div>
 
-              <aside ref={notesBoxRef} className="host-fit-box min-h-0 rounded-xl border border-[#ff4fd8]/25 bg-[#ff4fd8]/[0.05] p-3 sm:p-4">
+              <aside ref={notesBoxRef} className="host-fit-box min-h-0 rounded-xl border border-[var(--c-ff4fd8)]/25 bg-[var(--c-ff4fd8)]/[0.05] p-3 sm:p-4">
                 <div ref={notesTextRef} style={{ fontSize: `${notesFitSize}px` }} className="flex flex-col gap-[0.7em]">
                   <div>
-                    <div className="text-[11px] font-black uppercase tracking-[0.2em] text-[#ff4fd8] mb-[0.35em]">Notes</div>
+                    <div className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--c-ff4fd8)] mb-[0.35em]">Notes</div>
                     {displayedHostNote && <p className="m-0 leading-[1.45] text-white/75 font-medium">{displayedHostNote}</p>}
                     {smartGameRead && <p className="mt-[0.5em] mb-0 leading-[1.45] text-white/60 font-medium">{smartGameRead.note}</p>}
                   </div>
                   {gameState?.nowPlaying && (
-                    <div className="rounded-lg border border-[#ffd76a]/25 bg-[#ffd76a]/[0.07] p-[0.6em] leading-[1.45] text-white/80">
-                      <span className="font-black uppercase tracking-wider text-[#ffd76a]">Optional trivia:</span>{' '}
+                    <div className="rounded-lg border border-[var(--c-ffd76a)]/25 bg-[var(--c-ffd76a)]/[0.07] p-[0.6em] leading-[1.45] text-white/80">
+                      <span className="font-black uppercase tracking-wider text-[var(--c-ffd76a)]">Optional trivia:</span>{' '}
                       {getSongFact(gameState.nowPlaying)}
                     </div>
                   )}
@@ -959,7 +999,7 @@ export default function Caller() {
                     <button
                       key={cue.title}
                       onClick={() => setTeleprompterStep(index)}
-                      className={`h-2.5 rounded-full transition-all cursor-pointer ${index === currentPregameStep ? 'w-8 bg-gradient-to-r from-[#ff4fd8] to-[#33d8ff]' : index < currentPregameStep ? 'w-2.5 bg-white/40' : 'w-2.5 bg-white/15 hover:bg-white/30'}`}
+                      className={`h-2.5 rounded-full transition-all cursor-pointer ${index === currentPregameStep ? 'w-8 bg-gradient-to-r from-[var(--c-ff4fd8)] to-[var(--c-33d8ff)]' : index < currentPregameStep ? 'w-2.5 bg-white/40' : 'w-2.5 bg-white/15 hover:bg-white/30'}`}
                       title={`Cue ${index + 1}: ${cue.title}`}
                       aria-label={`Cue ${index + 1}: ${cue.title}`}
                       aria-current={index === currentPregameStep ? 'step' : undefined}
@@ -970,7 +1010,7 @@ export default function Caller() {
                 {currentPregameStep < pregameCues.length - 1 ? (
                   <button
                     onClick={() => setTeleprompterStep(prev => Math.min(pregameCues.length - 1, prev + 1))}
-                    className="px-4 py-2.5 rounded-xl bg-[#33d8ff] text-black text-xs font-black uppercase tracking-wider hover:brightness-110 cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2.5 rounded-xl bg-[var(--c-33d8ff)] text-black text-xs font-black uppercase tracking-wider hover:brightness-110 cursor-pointer flex items-center gap-1.5"
                     title="Shortcut: →"
                   >
                     Next Cue <ChevronRight className="w-4 h-4" />
@@ -978,7 +1018,7 @@ export default function Caller() {
                 ) : (
                   <button
                     onClick={handleStartGame}
-                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#ff4fd8] to-[#8b5cf6] text-white text-xs font-black uppercase tracking-wider hover:brightness-110 cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[var(--c-ff4fd8)] to-[var(--c-8b5cf6)] text-white text-xs font-black uppercase tracking-wider hover:brightness-110 cursor-pointer flex items-center gap-1.5"
                   >
                     <Play className="w-4 h-4 fill-current" /> Start Game
                   </button>
@@ -994,12 +1034,12 @@ export default function Caller() {
         </div>
 
         {/* Right Panel */}
-        <div className="host-sidebar min-w-0 min-h-[520px] lg:min-h-0 bg-[#131728]/82 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-4 xl:p-5 flex flex-col gap-4 overflow-hidden">
+        <div className="host-sidebar min-w-0 min-h-[520px] lg:min-h-0 bg-[var(--c-131728)]/82 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-4 xl:p-5 flex flex-col gap-4 overflow-hidden">
           
           {/* Claims List */}
           <div className="host-claims flex flex-col flex-none min-h-0 max-h-[45%]">
-            <h2 className="flex items-center gap-2 m-0 mb-3 font-black text-xs uppercase tracking-widest text-[#33d8ff]">
-              <Trophy className="w-4 h-4" /> Bingo Claims <span className="bg-[#33d8ff]/20 text-[#33d8ff] border border-[#33d8ff]/40 px-2 py-0.5 text-[10px] rounded-full">{claims.length}</span>
+            <h2 className="flex items-center gap-2 m-0 mb-3 font-black text-xs uppercase tracking-widest text-[var(--c-33d8ff)]">
+              <Trophy className="w-4 h-4" /> Bingo Claims <span className="bg-[var(--c-33d8ff)]/20 text-[var(--c-33d8ff)] border border-[var(--c-33d8ff)]/40 px-2 py-0.5 text-[10px] rounded-full">{claims.length}</span>
             </h2>
             <div className="flex-1 min-h-0 overflow-y-auto pr-1.5 flex flex-col gap-2.5 custom-scrollbar">
               {claims.length === 0 && (
@@ -1009,7 +1049,7 @@ export default function Caller() {
               )}
               {claims.map(claim => (
                 <div key={claim.id} className={`p-3.5 rounded-2xl border flex flex-col gap-2.5 relative overflow-hidden shadow-lg transition-all
-                  ${claim.status === 'valid' ? 'bg-gradient-to-br from-[#ffd76a]/20 to-black/60 border-[#ffd76a]/50 shadow-[0_0_20px_rgba(255,215,106,0.2)]' : 'bg-black/60 border-white/10'}
+                  ${claim.status === 'valid' ? 'bg-gradient-to-br from-[var(--c-ffd76a)]/20 to-black/60 border-[var(--c-ffd76a)]/50 shadow-[0_0_20px_rgba(var(--c-ffd76a-rgb),0.2)]' : 'bg-black/60 border-white/10'}
                 `}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -1026,7 +1066,7 @@ export default function Caller() {
                   </div>
                   
                   <div className="flex flex-wrap gap-2 items-center">
-                    {claim.status === 'valid' && <span className="text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-widest bg-gradient-to-r from-[#ffd76a] to-[#ffb800] text-black shadow-md">Valid</span>}
+                    {claim.status === 'valid' && <span className="text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-widest bg-gradient-to-r from-[var(--c-ffd76a)] to-[var(--c-ffb800)] text-black shadow-md">Valid</span>}
                     {claim.status === 'cheating' && <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest border border-[#f87171]/40 text-[#f87171] bg-[#f87171]/10">Invalid</span>}
                     {claim.status === 'no_line' && <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest border border-white/20 text-white/50">No Line</span>}
                     
@@ -1046,7 +1086,7 @@ export default function Caller() {
  
           {/* Track History */}
           <div className="host-history flex flex-col flex-1 min-h-[180px] lg:min-h-0">
-            <h2 className="flex items-center gap-2 m-0 mb-3 font-black text-xs uppercase tracking-widest text-[#ff4fd8]">
+            <h2 className="flex items-center gap-2 m-0 mb-3 font-black text-xs uppercase tracking-widest text-[var(--c-ff4fd8)]">
               📋 Called History
             </h2>
             <div className="flex-1 min-h-0 overflow-y-auto pr-2 flex flex-col gap-2 custom-scrollbar">
@@ -1075,8 +1115,8 @@ export default function Caller() {
  
       {/* Inspect Player Board Modal */}
       {showPreviewModal && (
-        <div className="fixed inset-0 bg-[#0a0b1e]/90 z-[500] flex items-center justify-center p-4" onClick={() => setShowPreviewModal(null)}>
-          <div className="w-full max-w-[640px] max-h-[92vh] overflow-y-auto bg-[#131728]/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-5 sm:p-7" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-[var(--c-0a0b1e)]/90 z-[500] flex items-center justify-center p-4" onClick={() => setShowPreviewModal(null)}>
+          <div className="w-full max-w-[640px] max-h-[92vh] overflow-y-auto bg-[var(--c-131728)]/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-5 sm:p-7" onClick={e => e.stopPropagation()}>
             <h3 className="m-0 mb-2 text-2xl font-serif font-medium text-white">{showPreviewModal.playerName}'s Card</h3>
             
             <div className="text-xs text-white/70 mb-6 font-light leading-relaxed">
@@ -1098,19 +1138,19 @@ export default function Caller() {
                 let cellClass = "aspect-square p-1 flex flex-col justify-center text-center overflow-hidden border relative text-[9px] leading-tight ";
                 
                 if (isFree) {
-                  cellClass += "bg-gradient-to-br from-[#ff4fd8]/20 to-[#8b5cf6]/20 text-[#ff4fd8] font-black border-[#ff4fd8]/40 shadow-[0_0_15px_rgba(255,79,216,0.3)]";
+                  cellClass += "bg-gradient-to-br from-[var(--c-ff4fd8)]/20 to-[var(--c-8b5cf6)]/20 text-[var(--c-ff4fd8)] font-black border-[var(--c-ff4fd8)]/40 shadow-[0_0_15px_rgba(var(--c-ff4fd8-rgb),0.3)]";
                 } else if (isSelected) {
                   if (showPreviewModal.status === 'cheating' && !isWin) {
                      cellClass += "border-[#f87171] bg-[#f87171]/20 text-[#f87171] font-bold shadow-inner";
                   } else {
-                     cellClass += "border-[#33d8ff] bg-gradient-to-br from-[#33d8ff] to-[#0ea5e9] text-black font-black shadow-[0_0_20px_rgba(51,216,255,0.5)]";
+                     cellClass += "border-[var(--c-33d8ff)] bg-gradient-to-br from-[var(--c-33d8ff)] to-[#0ea5e9] text-black font-black shadow-[0_0_20px_rgba(var(--c-33d8ff-rgb),0.5)]";
                   }
                 } else {
                   cellClass += "border-white/10 bg-black/60 text-white/50 hover:bg-white/5 transition-colors shadow-inner";
                 }
                 
                 if (isWin) {
-                  cellClass += " border-4 border-[#ffd76a] z-10 scale-105 shadow-[0_0_30px_rgba(255,215,106,0.5)] bg-gradient-to-br from-[#ffd76a]/20 to-[#ffb800]/20";
+                  cellClass += " border-4 border-[var(--c-ffd76a)] z-10 scale-105 shadow-[0_0_30px_rgba(var(--c-ffd76a-rgb),0.5)] bg-gradient-to-br from-[var(--c-ffd76a)]/20 to-[var(--c-ffb800)]/20";
                 }
  
                 const { title, artist } = splitSong(song);
@@ -1139,8 +1179,8 @@ export default function Caller() {
  
       {/* End Round & Reset Confirmation Modal */}
       {showResetModal && (
-        <div className="fixed inset-0 bg-[#0a0b1e]/90 backdrop-blur-md z-[500] flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#131728] border border-white/15 rounded-3xl p-6 text-center shadow-2xl relative overflow-hidden animate-[popIn2_0.2s_ease-out]">
+        <div className="fixed inset-0 bg-[var(--c-0a0b1e)]/90 backdrop-blur-md z-[500] flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[var(--c-131728)] border border-white/15 rounded-3xl p-6 text-center shadow-2xl relative overflow-hidden animate-[popIn2_0.2s_ease-out]">
             <div className="w-12 h-12 rounded-full bg-[#f87171]/20 border border-[#f87171]/40 flex items-center justify-center mx-auto mb-4 text-[#f87171]">
               <AlertTriangle className="w-6 h-6" />
             </div>
@@ -1239,8 +1279,8 @@ const HistoryItem: React.FC<{ songKey: string, label: string, isCurrent: boolean
   if (!data) return null;
   
   return (
-    <div className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all ${isCurrent ? 'border-[#33d8ff]/50 bg-gradient-to-r from-[#33d8ff]/20 to-black/40 shadow-[0_0_15px_rgba(51,216,255,0.2)]' : 'border-white/10 bg-black/35 shadow-inner'}`}>
-      <div className={`text-[10px] font-black tracking-widest w-8 text-center ${isCurrent ? 'text-[#33d8ff]' : 'text-white/50'}`}>{label}</div>
+    <div className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all ${isCurrent ? 'border-[var(--c-33d8ff)]/50 bg-gradient-to-r from-[var(--c-33d8ff)]/20 to-black/40 shadow-[0_0_15px_rgba(var(--c-33d8ff-rgb),0.2)]' : 'border-white/10 bg-black/35 shadow-inner'}`}>
+      <div className={`text-[10px] font-black tracking-widest w-8 text-center ${isCurrent ? 'text-[var(--c-33d8ff)]' : 'text-white/50'}`}>{label}</div>
       <div className="w-9 h-9 bg-black flex-none border border-white/20 rounded-lg bg-cover bg-center shadow-md overflow-hidden" style={data.artworkUrl ? { backgroundImage: `url(${data.artworkUrl})` } : {}}>
         {!data.artworkUrl && <Disc className="w-full h-full p-2 opacity-20 text-white/50" />}
       </div>
@@ -1248,7 +1288,7 @@ const HistoryItem: React.FC<{ songKey: string, label: string, isCurrent: boolean
         <div className={`text-xs font-black truncate tracking-tight uppercase ${isCurrent ? 'text-white' : 'text-white/80'}`}>{data.title}</div>
         <div className="text-[10px] text-white/50 truncate uppercase tracking-wide mt-0.5">{data.artist}</div>
       </div>
-      {isCurrent && <div className="text-[9px] font-black tracking-widest uppercase text-black bg-[#33d8ff] px-2 py-1 rounded-full shadow-[0_0_10px_#33d8ff]">Live</div>}
+      {isCurrent && <div className="text-[9px] font-black tracking-widest uppercase text-black bg-[var(--c-33d8ff)] px-2 py-1 rounded-full shadow-[0_0_10px_var(--c-33d8ff)]">Live</div>}
     </div>
   );
 }

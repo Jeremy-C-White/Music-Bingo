@@ -5,7 +5,9 @@ import { subscribeToGameState, subscribeToClaims, setVisualizerAudioActive, subs
 import { GameState } from '../lib/types';
 import { splitSong, getSongFact, getSongTeaser } from '../lib/data';
 import { lookupPreview } from '../lib/itunes';
-import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type, Flame, PartyPopper, Sparkles } from 'lucide-react';
+import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type, Flame, PartyPopper, Sparkles, TreePine, Snowflake, Gift } from 'lucide-react';
+import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG } from '../lib/holiday';
+import { HolidayBackdrop, StringLights, useHoliday } from './Holiday';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
 
 const LOBBY_MUSIC_URL = 'https://whije02.github.io/song/Nimbus.mp3';
@@ -45,6 +47,19 @@ function useScreenWakeLock() {
 }
 
 export default function Visualizer() {
+  const holiday = useHoliday();
+  const [holidayLobbyUrl, setHolidayLobbyUrl] = useState('');
+  const NoteIconA = holiday ? TreePine : Music;
+  const NoteIconB = holiday ? Gift : Music;
+  const BadgeIcon = holiday ? Gift : Flame;
+  useEffect(() => {
+    if (!holiday || holidayLobbyUrl) return;
+    let cancelled = false;
+    lookupPreview(HOLIDAY_LOBBY_SONG.title, HOLIDAY_LOBBY_SONG.artist).then(track => {
+      if (!cancelled && track.previewUrl) setHolidayLobbyUrl(track.previewUrl);
+    });
+    return () => { cancelled = true; };
+  }, [holiday, holidayLobbyUrl]);
   useScreenWakeLock();
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [previewData, setPreviewData] = useState<{previewUrl: string; artworkUrl: string} | null>(null);
@@ -99,7 +114,8 @@ export default function Visualizer() {
     && !gameState.nowPlaying
     && (gameState.history?.length || 0) === 0;
   const isLobbyMusic = gameState?.started !== true || isPreTrackIntro;
-  const activeAudioUrl = isLobbyMusic ? LOBBY_MUSIC_URL : (previewData?.previewUrl || '');
+  const lobbyMusicUrl = holiday && holidayLobbyUrl ? holidayLobbyUrl : LOBBY_MUSIC_URL;
+  const activeAudioUrl = isLobbyMusic ? lobbyMusicUrl : (previewData?.previewUrl || '');
   const ownsStageAudio = audioUnlocked && !isAudioMuted && volume > 0;
   const dropCountdown = isAutoStartCountdown
     ? autoStartRemaining
@@ -432,13 +448,7 @@ export default function Visualizer() {
       const w = canvas.width;
       const h = canvas.height;
       
-      const themes = [
-        { a: '51,216,255', b: '255,79,216', c: '255,215,106' },
-        { a: '124,247,212', b: '90,167,255', c: '216,255,106' },
-        { a: '255,209,102', b: '255,95,143', c: '255,159,67' },
-        { a: '183,148,255', b: '255,105,212', c: '92,225,230' },
-        { a: '255,107,107', b: '255,60,172', c: '255,230,109' },
-      ];
+      const themes = getStagePalettes(isHolidayActive()).map(palette => ({ a: palette.ar, b: palette.br, c: palette.cr }));
       const sceneRGB = themes[currentThemeIndex] || themes[0];
       
       const getLevels = (count: number) => {
@@ -546,13 +556,7 @@ export default function Visualizer() {
     });
   };
 
-  const themes = [
-    { a: '#33d8ff', b: '#ff4fd8', c: '#ffd76a', ar: '51,216,255', br: '255,79,216', cr: '255,215,106' },
-    { a: '#7cf7d4', b: '#5aa7ff', c: '#d8ff6a', ar: '124,247,212', br: '90,167,255', cr: '216,255,106' },
-    { a: '#ffd166', b: '#ff5f8f', c: '#ff9f43', ar: '255,209,102', br: '255,95,143', cr: '255,159,67' },
-    { a: '#b794ff', b: '#ff69d4', c: '#5ce1e6', ar: '183,148,255', br: '255,105,212', cr: '92,225,230' },
-    { a: '#ff6b6b', b: '#ff3cac', c: '#ffe66d', ar: '255,107,107', br: '255,60,172', cr: '255,230,109' },
-  ];
+  const themes = getStagePalettes(holiday);
 
   const HOOK_PROMPTS = [
     'Listen closely to the hook and find this song on your board.',
@@ -568,25 +572,26 @@ export default function Visualizer() {
   ];
 
   const theme = themes[themeIndex] || themes[0];
-  const sceneNames = ['Neon Dancefloor', 'Laser Club', 'Confetti Rush', 'Electric Aurora', 'Starburst Finale'];
+  const sceneNames = holiday ? HOLIDAY_SCENE_NAMES : CLASSIC_SCENE_NAMES;
   const sceneName = sceneNames[sceneIndex] || sceneNames[0];
 
   useEffect(() => {
     if (!encouragement?.isClaim || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const colors = [theme.a, theme.b, theme.c, '#ffffff'];
+    const confettiShapes = holiday ? { shapes: ['star', 'circle'] as confetti.Shape[] } : {};
     const timers: number[] = [];
     const fireSideCannons = () => {
-      confetti({ particleCount: encouragement.isWinner ? 110 : 60, angle: 58, spread: 72, startVelocity: 58, origin: { x: 0.08, y: 0.72 }, colors });
-      confetti({ particleCount: encouragement.isWinner ? 110 : 60, angle: 122, spread: 72, startVelocity: 58, origin: { x: 0.92, y: 0.72 }, colors });
+      confetti({ particleCount: encouragement.isWinner ? 110 : 60, angle: 58, spread: 72, startVelocity: 58, origin: { x: 0.08, y: 0.72 }, colors, ...confettiShapes });
+      confetti({ particleCount: encouragement.isWinner ? 110 : 60, angle: 122, spread: 72, startVelocity: 58, origin: { x: 0.92, y: 0.72 }, colors, ...confettiShapes });
     };
 
     fireSideCannons();
     if (encouragement.isWinner) {
-      confetti({ particleCount: 180, spread: 118, startVelocity: 52, scalar: 1.15, origin: { x: 0.5, y: 0.42 }, colors });
+      confetti({ particleCount: 180, spread: 118, startVelocity: 52, scalar: 1.15, origin: { x: 0.5, y: 0.42 }, colors, ...confettiShapes });
       timers.push(window.setTimeout(fireSideCannons, 900));
       timers.push(window.setTimeout(() => {
-        confetti({ particleCount: 120, spread: 140, startVelocity: 42, scalar: 1.05, origin: { x: 0.5, y: 0.28 }, colors });
+        confetti({ particleCount: 120, spread: 140, startVelocity: 42, scalar: 1.05, origin: { x: 0.5, y: 0.28 }, colors, ...confettiShapes });
       }, 1800));
     }
 
@@ -611,7 +616,7 @@ export default function Visualizer() {
 
   return (
     <div
-      className="music-bingo-stage w-screen h-screen overflow-hidden bg-[#04050d] text-[#f7f8ff] font-sans relative selection:bg-[#ff4fd8]"
+      className="music-bingo-stage w-screen h-screen overflow-hidden bg-[var(--c-04050d)] text-[#f7f8ff] font-sans relative selection:bg-[var(--c-ff4fd8)]"
       style={{
         '--scene-a': theme.a,
         '--scene-b': theme.b,
@@ -688,7 +693,7 @@ export default function Visualizer() {
       <div
         className="mb-ambient fixed -inset-[8%] z-0 pointer-events-none"
         style={{
-          background: `radial-gradient(ellipse at 16% 20%, rgba(${theme.ar}, .30) 0%, transparent 39%), radial-gradient(ellipse at 84% 12%, rgba(${theme.br}, .27) 0%, transparent 38%), radial-gradient(ellipse at 52% 94%, rgba(${theme.cr}, .22) 0%, transparent 46%), linear-gradient(140deg, #04050d, #0a0b1e 45%, #15102e 72%, #081426)`,
+          background: `radial-gradient(ellipse at 16% 20%, rgba(${theme.ar}, .30) 0%, transparent 39%), radial-gradient(ellipse at 84% 12%, rgba(${theme.br}, .27) 0%, transparent 38%), radial-gradient(ellipse at 52% 94%, rgba(${theme.cr}, .22) 0%, transparent 46%), linear-gradient(140deg, var(--c-04050d), var(--c-0a0b1e) 45%, var(--c-15102e) 72%, var(--c-081426))`,
           filter: 'brightness(var(--bass-light, .7)) saturate(1.15)',
         }}
       />
@@ -703,6 +708,8 @@ export default function Visualizer() {
       </div>
 
       {/* Venue light rig and a low, receding dance floor add depth without competing with the content. */}
+      {holiday && <HolidayBackdrop lights={false} />}
+      {holiday ? <StringLights className="z-[40]" /> : (
       <div className="fixed inset-x-[7%] top-0 z-[4] pointer-events-none h-10 flex items-start justify-around border-t-2 border-white/10">
         {Array.from({ length: 9 }).map((_, i) => {
           const color = i % 3 === 0 ? theme.a : i % 3 === 1 ? theme.b : theme.c;
@@ -715,6 +722,7 @@ export default function Visualizer() {
           );
         })}
       </div>
+      )}
       <div
         className="mb-dance-floor fixed -left-[12%] -right-[12%] -bottom-[52%] z-[3] h-[82%] opacity-25 pointer-events-none"
         style={{
@@ -733,7 +741,7 @@ export default function Visualizer() {
             <div className="relative flex flex-col items-center justify-center w-full mb-12 mt-16 sm:mt-20 animate-[logoFloat_4s_ease-in-out_infinite]">
               
               {/* Spinning Vinyl Background Element */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] md:w-[400px] md:h-[400px] rounded-full bg-gradient-to-br from-[#1a0826]/80 to-[#050814]/80 border-[2px] border-white/10 shadow-[0_0_80px_rgba(255,79,216,0.3)] z-0 overflow-hidden animate-[spin_8s_linear_infinite] backdrop-blur-md opacity-60">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] md:w-[400px] md:h-[400px] rounded-full bg-gradient-to-br from-[var(--c-1a0826)]/80 to-[var(--c-050814)]/80 border-[2px] border-white/10 shadow-[0_0_80px_rgba(var(--c-ff4fd8-rgb),0.3)] z-0 overflow-hidden animate-[spin_8s_linear_infinite] backdrop-blur-md opacity-60">
                 <div className="absolute inset-4 rounded-full border border-white/5"></div>
                 <div className="absolute inset-10 rounded-full border border-white/5"></div>
                 <div className="absolute inset-16 rounded-full border border-white/5"></div>
@@ -742,26 +750,28 @@ export default function Visualizer() {
               {/* Giant Music Bingo Title */}
               <div className="relative z-20 text-center select-none pt-4">
                 <div className="flex justify-center items-center gap-4 mb-2">
-                  <Music className="w-10 h-10 md:w-14 md:h-14 text-[#33d8ff] animate-pulse drop-shadow-[0_0_15px_rgba(51,216,255,0.8)]" />
-                  <Disc className="w-10 h-10 md:w-14 md:h-14 text-[#ffd76a] animate-[spin_3s_linear_infinite] drop-shadow-[0_0_15px_rgba(255,215,106,0.8)]" />
-                  <Music className="w-10 h-10 md:w-14 md:h-14 text-[#ff4fd8] animate-pulse drop-shadow-[0_0_15px_rgba(255,79,216,0.8)]" />
+                  <NoteIconA className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-33d8ff)] animate-pulse drop-shadow-[0_0_15px_rgba(var(--c-33d8ff-rgb),0.8)]" />
+                  {holiday
+                    ? <Snowflake className="w-10 h-10 md:w-14 md:h-14 text-white animate-[spin_6s_linear_infinite] drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]" />
+                    : <Disc className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-ffd76a)] animate-[spin_3s_linear_infinite] drop-shadow-[0_0_15px_rgba(var(--c-ffd76a-rgb),0.8)]" />}
+                  <NoteIconB className="w-10 h-10 md:w-14 md:h-14 text-[var(--c-ff4fd8)] animate-pulse drop-shadow-[0_0_15px_rgba(var(--c-ff4fd8-rgb),0.8)]" />
                 </div>
                 
                 <h1 className="text-[clamp(64px,12vw,140px)] font-black leading-[0.9] tracking-tighter uppercase m-0 flex flex-col items-center drop-shadow-2xl">
-                  <span className="bg-gradient-to-r from-white via-[#33d8ff] to-white bg-[length:200%_auto] bg-clip-text text-transparent drop-shadow-[0_0_25px_rgba(51,216,255,0.5)] z-20 px-5 animate-[gradientShift_3s_linear_infinite]">MUSIC</span>
-                  <span className="bg-gradient-to-r from-[#ffd76a] via-[#ff4fd8] to-[#ffd76a] bg-[length:200%_auto] bg-clip-text text-transparent drop-shadow-[0_0_35px_rgba(255,79,216,0.6)] z-20 px-5 animate-[gradientShift_3s_linear_infinite_reverse]">BINGO</span>
+                  <span className="bg-gradient-to-r from-white via-[var(--c-33d8ff)] to-white bg-[length:200%_auto] bg-clip-text text-transparent drop-shadow-[0_0_25px_rgba(var(--c-33d8ff-rgb),0.5)] z-20 px-5 animate-[gradientShift_3s_linear_infinite]">{holiday ? 'HOLIDAY' : 'MUSIC'}</span>
+                  <span className="bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-ffd76a)] bg-[length:200%_auto] bg-clip-text text-transparent drop-shadow-[0_0_35px_rgba(var(--c-ff4fd8-rgb),0.6)] z-20 px-5 animate-[gradientShift_3s_linear_infinite_reverse]">BINGO</span>
                 </h1>
               </div>
             </div>
 
             {/* Stage Screen Tag */}
-            <div className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-[#ff4fd8]/40 bg-[#ff4fd8]/15 text-[#ff4fd8] text-xs md:text-sm font-black tracking-[0.25em] uppercase mb-8 shadow-[0_0_25px_rgba(255,79,216,0.3)] backdrop-blur-md">
-              <Flame className="w-5 h-5 text-[#ffd76a] animate-bounce" />
-              The Ultimate Party Game
+            <div className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-[var(--c-ff4fd8)]/40 bg-[var(--c-ff4fd8)]/15 text-[var(--c-ff4fd8)] text-xs md:text-sm font-black tracking-[0.25em] uppercase mb-8 shadow-[0_0_25px_rgba(var(--c-ff4fd8-rgb),0.3)] backdrop-blur-md">
+              <BadgeIcon className="w-5 h-5 text-[var(--c-ffd76a)] animate-bounce" />
+              {holiday ? 'Music Bingo · Holiday Edition' : 'The Ultimate Party Game'}
             </div>
 
             <p className="text-white/90 text-xl md:text-3xl leading-relaxed tracking-tight font-bold max-w-2xl m-0 mb-8 drop-shadow-lg text-center">
-              Waiting for Host to Launch the Next Game...
+              {holiday ? 'Grab some cocoa! Waiting for the Host to Launch the Next Game...' : 'Waiting for Host to Launch the Next Game...'}
             </p>
 
             <div className="flex items-center gap-3 px-8 py-3 rounded-full bg-white/10 border border-white/15 text-sm md:text-base text-white/90 font-bold backdrop-blur-md shadow-xl">
@@ -775,7 +785,7 @@ export default function Visualizer() {
 
       {gameState?.started && (
         <div className="absolute inset-0 z-10 p-2 sm:p-4 lg:p-6 transition-all">
-          <div className="h-full min-h-0 bg-[#0e1226]/68 backdrop-blur-xl border border-white/10 rounded-3xl lg:rounded-[36px] p-[clamp(12px,2vw,28px)] flex flex-col shadow-2xl relative overflow-hidden">
+          <div className="h-full min-h-0 bg-[var(--c-0e1226)]/68 backdrop-blur-xl border border-white/10 rounded-3xl lg:rounded-[36px] p-[clamp(12px,2vw,28px)] flex flex-col shadow-2xl relative overflow-hidden">
 
             {/* Per-track scene personalities. The scene changes every track and the palette every five tracks. */}
             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
@@ -877,7 +887,7 @@ export default function Visualizer() {
 
             {/* Keep the room energized after Start Game while Track 1 is still waiting. */}
             {isPreTrackIntro && (
-              <div className="absolute inset-0 z-[95] flex items-center justify-center overflow-hidden bg-[#030612]/92 backdrop-blur-xl px-5 text-center">
+              <div className="absolute inset-0 z-[95] flex items-center justify-center overflow-hidden bg-[var(--c-030612)]/92 backdrop-blur-xl px-5 text-center">
                 <div
                   className="absolute left-1/2 top-1/2 h-[110vmax] w-[110vmax] -translate-x-1/2 -translate-y-1/2 rounded-full"
                   style={{
@@ -889,7 +899,7 @@ export default function Visualizer() {
                 <div className="absolute h-[58vmin] w-[58vmin] rounded-full border-2 border-[var(--scene-c)]/55 shadow-[0_0_110px_32px_rgba(var(--scene-a-rgb),0.42),inset_0_0_90px_rgba(var(--scene-b-rgb),0.36)] mb-ring-pulse" />
 
                 <div className="relative z-10 flex max-w-6xl flex-col items-center">
-                  <div className="mb-5 text-[clamp(.8rem,1.8vw,1.35rem)] font-black uppercase tracking-[0.38em] text-[#ffd76a] drop-shadow-[0_0_22px_#ffd76a]">
+                  <div className="mb-5 text-[clamp(.8rem,1.8vw,1.35rem)] font-black uppercase tracking-[0.38em] text-[var(--c-ffd76a)] drop-shadow-[0_0_22px_var(--c-ffd76a)]">
                     Game Night Starts Now
                   </div>
 
@@ -898,7 +908,7 @@ export default function Visualizer() {
                       <span
                         key={word}
                         aria-hidden="true"
-                        className={index === 2 ? 'bg-gradient-to-r from-[#ffd76a] via-[#ff4fd8] to-[#33d8ff] bg-clip-text text-transparent' : ''}
+                        className={index === 2 ? 'bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-33d8ff)] bg-clip-text text-transparent' : ''}
                         style={{
                           animation: `mbReadyWord .9s cubic-bezier(.16,1,.3,1) ${index * 480}ms both`,
                           textShadow: index === 2 ? 'none' : `0 0 24px ${theme.a}, 0 0 65px ${theme.b}`,
@@ -932,11 +942,11 @@ export default function Visualizer() {
 
             {/* A full-screen five-count separates later auto-called songs. */}
             {autoCallerEnabled && !isPreTrackIntro && (isAutoStartCountdown || trackTiming.isInterTrackDelay) && dropCountdown > 0 && (
-              <div className="absolute inset-0 z-[90] pointer-events-none flex items-center justify-center overflow-hidden bg-[#030612]/94 backdrop-blur-xl">
+              <div className="absolute inset-0 z-[90] pointer-events-none flex items-center justify-center overflow-hidden bg-[var(--c-030612)]/94 backdrop-blur-xl">
                 <div className="absolute left-1/2 top-1/2 w-[135vmax] h-[135vmax] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40" style={{ background: `repeating-conic-gradient(from 0deg, rgba(${theme.ar}, .72) 0deg 2deg, transparent 2deg 11deg, rgba(${theme.cr}, .48) 11deg 13deg, transparent 13deg 24deg)`, animation: 'mbTrackBurst 5s cubic-bezier(.16,1,.3,1) forwards' }} />
                 <div className="absolute w-[48vmin] h-[48vmin] rounded-full border-[3px] opacity-80" style={{ borderColor: theme.c, boxShadow: `0 0 110px 32px rgba(${theme.ar}, .52), inset 0 0 90px rgba(${theme.br}, .45)`, animation: 'mbRingPulse 1s ease-in-out infinite' }} />
                 <div className="relative z-10 flex flex-col items-center text-center px-6">
-                  <div className="text-[clamp(1rem,2.4vw,2rem)] font-black tracking-[0.34em] uppercase text-[#ffd76a] drop-shadow-[0_0_24px_#ffd76a] mb-3 sm:mb-5">
+                  <div className="text-[clamp(1rem,2.4vw,2rem)] font-black tracking-[0.34em] uppercase text-[var(--c-ffd76a)] drop-shadow-[0_0_24px_var(--c-ffd76a)] mb-3 sm:mb-5">
                     {isAutoStartCountdown ? 'Track 1 Drops In' : 'Next Track Drops In'}
                   </div>
                   <div
@@ -962,15 +972,15 @@ export default function Visualizer() {
               <div className="flex items-center gap-2 sm:gap-3 min-w-0 select-none">
                 <div className="relative w-8 h-8 sm:w-10 sm:h-10 flex-none mr-1">
                   <div className="absolute -top-1 -left-1 -rotate-12 z-10">
-                    <Music className="w-5 h-5 sm:w-7 sm:h-7 text-[#33d8ff] animate-pulse drop-shadow-[0_0_10px_rgba(51,216,255,0.8)]" />
+                    <NoteIconA className="w-5 h-5 sm:w-7 sm:h-7 text-[var(--c-33d8ff)] animate-pulse drop-shadow-[0_0_10px_rgba(var(--c-33d8ff-rgb),0.8)]" />
                   </div>
                   <div className="absolute bottom-0 -right-1 rotate-12 z-10">
-                    <Music className="w-5 h-5 sm:w-7 sm:h-7 text-[#ff4fd8] animate-pulse drop-shadow-[0_0_10px_rgba(255,79,216,0.8)]" />
+                    <NoteIconB className="w-5 h-5 sm:w-7 sm:h-7 text-[var(--c-ff4fd8)] animate-pulse drop-shadow-[0_0_10px_rgba(var(--c-ff4fd8-rgb),0.8)]" />
                   </div>
                 </div>
                 <h1 className="text-lg sm:text-2xl lg:text-3xl font-black tracking-tighter uppercase m-0 leading-none flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
-                  <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">Music</span>
-                  <span className="bg-gradient-to-r from-[#ffd76a] via-[#ff4fd8] to-[#33d8ff] bg-clip-text text-transparent drop-shadow-[0_0_15px_rgba(255,79,216,0.3)]">Bingo</span>
+                  <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">{holiday ? 'Holiday' : 'Music'}</span>
+                  <span className="bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_15px_rgba(var(--c-ff4fd8-rgb),0.3)]">Bingo</span>
                 </h1>
               </div>
 
@@ -1004,7 +1014,7 @@ export default function Visualizer() {
                     <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
                   {showAudioPanel && (
-                    <div className="absolute top-[calc(100%+10px)] right-0 z-50 bg-[#12182a]/98 backdrop-blur-xl border border-white/20 p-3 sm:p-4 rounded-2xl flex items-center gap-3 shadow-2xl whitespace-nowrap">
+                    <div className="absolute top-[calc(100%+10px)] right-0 z-50 bg-[var(--c-12182a)]/98 backdrop-blur-xl border border-white/20 p-3 sm:p-4 rounded-2xl flex items-center gap-3 shadow-2xl whitespace-nowrap">
                       <button
                         onClick={() => setIsAudioMuted(!isAudioMuted)}
                         className="px-3 sm:px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-[10px] sm:text-xs font-bold uppercase cursor-pointer flex items-center gap-2"
@@ -1081,7 +1091,7 @@ export default function Visualizer() {
                   </svg>
 
                   {/* Vinyl closer to the timer ring */}
-                  <div className={`absolute inset-[3.5%] rounded-full bg-[repeating-radial-gradient(circle_at_center,rgba(255,255,255,0.025)_0,rgba(255,255,255,0.025)_1px,transparent_1px,transparent_4px),radial-gradient(circle_at_center,#21183b_0%,#090814_76%)] shadow-[inset_0_0_72px_rgba(0,0,0,0.9),0_0_50px_rgba(var(--scene-b-rgb),0.35)] ${themeIndex === 1 ? 'animate-[spin_13s_linear_infinite]' : 'animate-[spin_20s_linear_infinite]'} ${themeIndex === 3 ? 'inset-[2%] opacity-90' : ''}`}>
+                  <div className={`absolute inset-[3.5%] rounded-full bg-[repeating-radial-gradient(circle_at_center,rgba(255,255,255,0.025)_0,rgba(255,255,255,0.025)_1px,transparent_1px,transparent_4px),radial-gradient(circle_at_center,var(--c-21183b)_0%,var(--c-090814)_76%)] shadow-[inset_0_0_72px_rgba(0,0,0,0.9),0_0_50px_rgba(var(--scene-b-rgb),0.35)] ${themeIndex === 1 ? 'animate-[spin_13s_linear_infinite]' : 'animate-[spin_20s_linear_infinite]'} ${themeIndex === 3 ? 'inset-[2%] opacity-90' : ''}`}>
                     <div className="absolute inset-[42%] rounded-full bg-gradient-to-br from-[var(--scene-a)] via-[var(--scene-b)] to-[var(--scene-c)] opacity-90 shadow-[0_0_25px_var(--scene-a)]" />
                   </div>
 
@@ -1194,11 +1204,11 @@ export default function Visualizer() {
                       }}
                     />
                   </div>
-                  <div className={`mt-2 text-[9px] sm:text-[10px] lg:text-xs font-black tracking-[0.22em] uppercase ${songHasEnded ? 'text-[#ffd76a]' : 'text-white/40'}`}>
+                  <div className={`mt-2 text-[9px] sm:text-[10px] lg:text-xs font-black tracking-[0.22em] uppercase ${songHasEnded ? 'text-[var(--c-ffd76a)]' : 'text-white/40'}`}>
                     {songHasEnded ? 'Song Complete' : previewUnavailable ? 'Preview Unavailable' : songRemaining > 0 ? 'Song Time Remaining' : 'Loading Track'}
                   </div>
                 </div>
-                <div aria-live="polite" className={`flex-none text-[clamp(2rem,4.4vw,4rem)] font-black tabular-nums leading-none ${songHasEnded ? 'text-[#ffd76a] drop-shadow-[0_0_40px_#ffd76a] animate-pulse' : 'text-[var(--scene-c)] drop-shadow-[0_0_30px_var(--scene-c)]'}`}>
+                <div aria-live="polite" className={`flex-none text-[clamp(2rem,4.4vw,4rem)] font-black tabular-nums leading-none ${songHasEnded ? 'text-[var(--c-ffd76a)] drop-shadow-[0_0_40px_var(--c-ffd76a)] animate-pulse' : 'text-[var(--scene-c)] drop-shadow-[0_0_30px_var(--scene-c)]'}`}>
                   0:{String(songRemaining).padStart(2, '0')}
                 </div>
               </div>
@@ -1212,28 +1222,28 @@ export default function Visualizer() {
       {encouragement && (
         <div className="absolute inset-0 z-[100] flex items-center justify-center pointer-events-none p-4 md:p-8 animate-[popIn2_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
           {/* Opaque dark overlay with strong backdrop blur so background text/album art never leaks through */}
-          <div className="absolute inset-0 bg-[#030612]/92 backdrop-blur-2xl transition-all"></div>
+          <div className="absolute inset-0 bg-[var(--c-030612)]/92 backdrop-blur-2xl transition-all"></div>
           
-          <div className={`relative min-w-[min(680px,92vw)] p-8 sm:p-12 md:p-16 rounded-[36px] border-2 ${encouragement.isWinner ? 'border-white bg-[#0c0f24] shadow-[0_0_90px_rgba(255,255,255,0.45),0_0_180px_rgba(255,79,216,0.7)]' : encouragement.isClaim ? 'border-[#ffd76a] bg-[#0c0f24] shadow-[0_0_150px_rgba(255,215,106,0.6)]' : 'border-[var(--scene-a)] bg-[#0c0f24] shadow-[0_0_150px_rgba(255,79,216,0.6)]'} overflow-hidden`}>
+          <div className={`relative min-w-[min(680px,92vw)] p-8 sm:p-12 md:p-16 rounded-[36px] border-2 ${encouragement.isWinner ? 'border-white bg-[var(--c-0c0f24)] shadow-[0_0_90px_rgba(255,255,255,0.45),0_0_180px_rgba(var(--c-ff4fd8-rgb),0.7)]' : encouragement.isClaim ? 'border-[var(--c-ffd76a)] bg-[var(--c-0c0f24)] shadow-[0_0_150px_rgba(var(--c-ffd76a-rgb),0.6)]' : 'border-[var(--scene-a)] bg-[var(--c-0c0f24)] shadow-[0_0_150px_rgba(var(--c-ff4fd8-rgb),0.6)]'} overflow-hidden`}>
             {/* Ambient inner glow */}
-            <div className={`absolute inset-0 ${encouragement.isWinner ? 'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.22),transparent_32%),conic-gradient(from_45deg,rgba(255,215,106,0.18),rgba(255,79,216,0.22),rgba(51,216,255,0.2),rgba(255,215,106,0.18))]' : encouragement.isClaim ? 'bg-gradient-to-br from-[#ffd76a]/20 via-transparent to-[#4ade80]/15' : 'bg-gradient-to-br from-[var(--scene-a)]/20 via-transparent to-[var(--scene-b)]/20'}`}></div>
+            <div className={`absolute inset-0 ${encouragement.isWinner ? 'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.22),transparent_32%),conic-gradient(from_45deg,rgba(var(--c-ffd76a-rgb),0.18),rgba(var(--c-ff4fd8-rgb),0.22),rgba(var(--c-33d8ff-rgb),0.2),rgba(var(--c-ffd76a-rgb),0.18))]' : encouragement.isClaim ? 'bg-gradient-to-br from-[var(--c-ffd76a)]/20 via-transparent to-[#4ade80]/15' : 'bg-gradient-to-br from-[var(--scene-a)]/20 via-transparent to-[var(--scene-b)]/20'}`}></div>
             
             {/* Rotating subtle lighting */}
             <div className="absolute inset-[-60%] animate-[spin_6s_linear_infinite] opacity-40 pointer-events-none" style={{ background: 'conic-gradient(from 90deg, transparent, rgba(var(--scene-a-rgb),0.25), transparent, rgba(var(--scene-c-rgb),0.2), transparent)'}}></div>
             
             <div className="relative z-10 text-center">
               {encouragement.isWinner && (
-                <div className="flex items-center justify-center gap-4 mb-4 text-[#ffd76a]">
-                  <PartyPopper className="w-10 h-10 sm:w-14 sm:h-14 -rotate-12 drop-shadow-[0_0_18px_#ffd76a]" />
-                  <Trophy className="w-14 h-14 sm:w-20 sm:h-20 text-white drop-shadow-[0_0_24px_#ff4fd8] animate-[gentlePulse_1.2s_ease-in-out_infinite]" />
-                  <PartyPopper className="w-10 h-10 sm:w-14 sm:h-14 rotate-12 drop-shadow-[0_0_18px_#33d8ff]" />
+                <div className="flex items-center justify-center gap-4 mb-4 text-[var(--c-ffd76a)]">
+                  <PartyPopper className="w-10 h-10 sm:w-14 sm:h-14 -rotate-12 drop-shadow-[0_0_18px_var(--c-ffd76a)]" />
+                  <Trophy className="w-14 h-14 sm:w-20 sm:h-20 text-white drop-shadow-[0_0_24px_var(--c-ff4fd8)] animate-[gentlePulse_1.2s_ease-in-out_infinite]" />
+                  <PartyPopper className="w-10 h-10 sm:w-14 sm:h-14 rotate-12 drop-shadow-[0_0_18px_var(--c-33d8ff)]" />
                 </div>
               )}
-              <div className={`text-xs sm:text-sm md:text-base font-extrabold tracking-[0.35em] uppercase mb-2 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] ${encouragement.isClaim ? 'text-[#ffd76a]' : 'text-[var(--scene-a)]'}`}>
+              <div className={`text-xs sm:text-sm md:text-base font-extrabold tracking-[0.35em] uppercase mb-2 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] ${encouragement.isClaim ? 'text-[var(--c-ffd76a)]' : 'text-[var(--scene-a)]'}`}>
                 {encouragement.kicker}
               </div>
               <h2 className="my-3 sm:my-4 text-4xl sm:text-6xl md:text-8xl xl:text-9xl leading-[0.95] tracking-tight font-black text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.95)]">
-                <span className="text-transparent bg-clip-text" style={{ backgroundImage: encouragement.isWinner ? 'linear-gradient(100deg, #ffffff, #ffd76a, #ff4fd8, #33d8ff, #ffffff)' : encouragement.isClaim ? 'linear-gradient(100deg, #ffffff, #ffd76a, #4ade80)' : 'linear-gradient(100deg, #ffffff, var(--scene-c), var(--scene-b))' }}>
+                <span className="text-transparent bg-clip-text" style={{ backgroundImage: encouragement.isWinner ? 'linear-gradient(100deg, #ffffff, var(--c-ffd76a), var(--c-ff4fd8), var(--c-33d8ff), #ffffff)' : encouragement.isClaim ? 'linear-gradient(100deg, #ffffff, var(--c-ffd76a), #4ade80)' : 'linear-gradient(100deg, #ffffff, var(--scene-c), var(--scene-b))' }}>
                   {encouragement.title}
                 </span>
               </h2>
@@ -1381,7 +1391,7 @@ export default function Visualizer() {
       />
       
       {!audioUnlocked && (
-        <div className="absolute bottom-0 left-0 right-0 cursor-pointer select-none bg-[#33d8ff]/20 border-t border-[#33d8ff]/40 text-white text-center p-3 text-xs md:text-sm font-bold uppercase tracking-widest z-[1000] backdrop-blur-md">
+        <div className="absolute bottom-0 left-0 right-0 cursor-pointer select-none bg-[var(--c-33d8ff)]/20 border-t border-[var(--c-33d8ff)]/40 text-white text-center p-3 text-xs md:text-sm font-bold uppercase tracking-widest z-[1000] backdrop-blur-md">
           Click or tap anywhere to turn on the stage sound! 🎧
         </div>
       )}

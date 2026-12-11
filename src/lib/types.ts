@@ -12,6 +12,8 @@ export interface GameState {
   autoStartAt?: number | null;
   autoCallerEnabled?: boolean;
   winnerCount?: number;
+  /** Host-chosen Holiday Edition: festive look + holiday playlist on every screen. */
+  holidayMode?: boolean;
 }
 
 export interface Claim {

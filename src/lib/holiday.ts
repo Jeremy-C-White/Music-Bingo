@@ -1,0 +1,66 @@
+// Holiday Edition settings shared by every screen.
+
+/** True while the page is showing the Holiday Edition (set by HolidayProvider). */
+export function isHolidayActive() {
+  return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'holiday';
+}
+
+/**
+ * Local preview only: `?holiday=1` or `?holiday=0` in the address forces the
+ * look on a dev server without touching the live game.
+ */
+export function getDevHolidayOverride(): boolean | null {
+  const env = (import.meta as unknown as { env?: { DEV?: boolean } }).env;
+  if (!env?.DEV || typeof window === 'undefined') return null;
+  const value = new URLSearchParams(window.location.search).get('holiday');
+  return value === null ? null : value !== '0';
+}
+
+export type StagePalette = { a: string; b: string; c: string; ar: string; br: string; cr: string };
+
+export const CLASSIC_STAGE_PALETTES: StagePalette[] = [
+  { a: '#33d8ff', b: '#ff4fd8', c: '#ffd76a', ar: '51,216,255', br: '255,79,216', cr: '255,215,106' },
+  { a: '#7cf7d4', b: '#5aa7ff', c: '#d8ff6a', ar: '124,247,212', br: '90,167,255', cr: '216,255,106' },
+  { a: '#ffd166', b: '#ff5f8f', c: '#ff9f43', ar: '255,209,102', br: '255,95,143', cr: '255,159,67' },
+  { a: '#b794ff', b: '#ff69d4', c: '#5ce1e6', ar: '183,148,255', br: '255,105,212', cr: '92,225,230' },
+  { a: '#ff6b6b', b: '#ff3cac', c: '#ffe66d', ar: '255,107,107', br: '255,60,172', cr: '255,230,109' },
+];
+
+export const HOLIDAY_STAGE_PALETTES: StagePalette[] = [
+  // Classic Christmas: holly green, berry red, gold
+  { a: '#3ddc84', b: '#ff4a5f', c: '#ffd166', ar: '61,220,132', br: '255,74,95', cr: '255,209,102' },
+  // Winter frost: ice blue, snow white, pale gold
+  { a: '#8fdcff', b: '#e8f6ff', c: '#ffe7a3', ar: '143,220,255', br: '232,246,255', cr: '255,231,163' },
+  // Candy cane: red, white, peppermint green
+  { a: '#ff3b55', b: '#fff0f2', c: '#7ee8a6', ar: '255,59,85', br: '255,240,242', cr: '126,232,166' },
+  // Firelight & gingerbread
+  { a: '#ffb347', b: '#ff6b4a', c: '#ffe08a', ar: '255,179,71', br: '255,107,74', cr: '255,224,138' },
+  // Northern lights over the pines
+  { a: '#5cf2c4', b: '#9d8cff', c: '#ff6b7f', ar: '92,242,196', br: '157,140,255', cr: '255,107,127' },
+];
+
+export function getStagePalettes(holiday: boolean) {
+  return holiday ? HOLIDAY_STAGE_PALETTES : CLASSIC_STAGE_PALETTES;
+}
+
+export const CLASSIC_SCENE_NAMES = ['Neon Dancefloor', 'Laser Club', 'Confetti Rush', 'Electric Aurora', 'Starburst Finale'];
+export const HOLIDAY_SCENE_NAMES = ['Snowy Dancefloor', 'Candy Cane Lane', 'Tinsel Rush', 'Northern Lights', 'Starlit Finale'];
+
+export const HOLIDAY_CONFETTI_COLORS = ['#ff4a5f', '#3ddc84', '#ffd166', '#ffffff', '#e8243c'];
+
+export const CLASSIC_EMOJI_GROUPS = [
+  { label: 'Hype', emojis: ['🔥', '🙌', '🤯', '⚡'] },
+  { label: 'Vibe', emojis: ['🕺', '💃', '🪩', '🎧'] },
+  { label: 'Music', emojis: ['🎤', '🎸', '🥁', '🎹'] },
+  { label: 'Status', emojis: ['👀', '😤', '🧠', '🏆'] },
+];
+
+export const HOLIDAY_EMOJI_GROUPS = [
+  { label: 'Festive', emojis: ['🎄', '🎅', '⛄', '🦌'] },
+  { label: 'Cheer', emojis: ['🔔', '🎁', '✨', '🥳'] },
+  { label: 'Cozy', emojis: ['☕', '🍪', '🧦', '❄️'] },
+  { label: 'Status', emojis: ['👀', '😤', '🧠', '🏆'] },
+];
+
+/** Instrumental lobby music for the Holiday Edition (found through iTunes previews). */
+export const HOLIDAY_LOBBY_SONG = { title: 'Linus and Lucy', artist: 'Vince Guaraldi Trio' };

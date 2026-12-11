@@ -2,7 +2,7 @@ import { handleFirestoreError, OperationType } from './firebase-error';
 import { db } from './firebase';
 import { doc, getDoc, setDoc, onSnapshot, collection, query, orderBy, addDoc, updateDoc, getDocs, deleteDoc, limit, runTransaction } from 'firebase/firestore';
 import { GameState, Claim } from './types';
-import { songs, WIN_PATTERNS } from './data';
+import { WIN_PATTERNS } from './data';
 import { INTER_TRACK_DELAY_MS, TRACK_CYCLE_MS } from './timing';
 
 export const GAME_DOC_ID = 'current';
@@ -26,6 +26,7 @@ function normalizeGameState(data: Partial<GameState>): GameState {
     autoStartAt: typeof data.autoStartAt === 'number' ? data.autoStartAt : null,
     autoCallerEnabled: data.autoCallerEnabled === true,
     winnerCount: typeof data.winnerCount === 'number' ? data.winnerCount : 0,
+    holidayMode: data.holidayMode === true,
   };
 }
 
@@ -155,9 +156,45 @@ export function subscribeToClaims(callback: (claims: Claim[]) => void) {
   }, (err) => handleFirestoreError(err, OperationType.LIST, 'games/current/claims'));
 }
 
+/** Reads the saved Holiday Edition choice so start/reset keep it. */
+async function readHolidayMode(): Promise<boolean> {
+  const snapshot = await getDoc(gameDocRef);
+  return snapshot.exists() && (snapshot.data() as Partial<GameState>).holidayMode === true;
+}
+
+export async function setHolidayMode(enabled: boolean) {
+  try {
+    const snapshot = await getDoc(gameDocRef);
+    if (snapshot.exists()) {
+      await updateDoc(gameDocRef, { holidayMode: enabled, updatedAt: Date.now() });
+    } else {
+      await setDoc(gameDocRef, {
+        sessionId: Date.now().toString(),
+        started: false,
+        nowPlaying: null,
+        history: [],
+        visualizerAudioActive: false,
+        visualizerAudioUpdatedAt: null,
+        updatedAt: Date.now(),
+        trackStartedAt: null,
+        nextTrackAt: null,
+        trackEndedAt: null,
+        autoStartAt: null,
+        autoCallerEnabled: false,
+        winnerCount: 0,
+        holidayMode: enabled,
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'games/current');
+    throw err;
+  }
+}
+
 export async function startNewGame() {
   try {
   const sessionId = Date.now().toString();
+  const holidayMode = await readHolidayMode();
   await clearRoundData();
   
   // Create or overwrite current game state
@@ -174,7 +211,8 @@ export async function startNewGame() {
     trackEndedAt: null,
     autoStartAt: null,
     autoCallerEnabled: false,
-    winnerCount: 0
+    winnerCount: 0,
+    holidayMode,
   });
   
   return sessionId;
@@ -186,6 +224,7 @@ export async function startNewGame() {
 
 export async function resetGame() {
   try {
+    const holidayMode = await readHolidayMode();
     await setDoc(gameDocRef, {
       sessionId: Date.now().toString(),
       started: false,
@@ -199,7 +238,8 @@ export async function resetGame() {
       trackEndedAt: null,
       autoStartAt: null,
       autoCallerEnabled: false,
-      winnerCount: 0
+      winnerCount: 0,
+      holidayMode,
     });
 
     await clearRoundData();

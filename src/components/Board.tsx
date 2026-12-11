@@ -2,24 +2,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { subscribeToGameState, submitClaim, pingPresence, sendReaction } from '../lib/store';
 import { GameState, Claim } from '../lib/types';
-import { songs, shuffle, splitSong, WIN_PATTERNS } from '../lib/data';
+import { getSongList, shuffle, splitSong, WIN_PATTERNS } from '../lib/data';
+import { CLASSIC_EMOJI_GROUPS, HOLIDAY_EMOJI_GROUPS, HOLIDAY_CONFETTI_COLORS } from '../lib/holiday';
+import { HolidayBackdrop, StringLights, useHoliday } from './Holiday';
 import confetti from 'canvas-confetti';
-import { BookOpen, Check, Sparkles, X, SmilePlus } from 'lucide-react';
+import { BookOpen, Check, Sparkles, X, SmilePlus, TreePine } from 'lucide-react';
 import { playPopSound, playNearWinChime, playBingoFanfare } from '../lib/soundEffects';
 
 const BOARD_STATE_KEY = 'music_bingo_board_state_v3';
 const PLAYER_NAME_KEY = 'music_bingo_player_name';
 
-const EMOJI_GROUPS = [
-  { label: 'Hype', emojis: ['🔥', '🙌', '🤯', '⚡'] },
-  { label: 'Vibe', emojis: ['🕺', '💃', '🪩', '🎧'] },
-  { label: 'Music', emojis: ['🎤', '🎸', '🥁', '🎹'] },
-  { label: 'Status', emojis: ['👀', '😤', '🧠', '🏆'] },
-];
 
-const primaryGlass = 'bg-[rgba(13,18,34,0.70)] backdrop-blur-[28px] backdrop-saturate-150 border border-white/[0.14] shadow-[0_28px_90px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.10)]';
+const primaryGlass = 'bg-[rgba(var(--c-0d1222-rgb),0.70)] backdrop-blur-[28px] backdrop-saturate-150 border border-white/[0.14] shadow-[0_28px_90px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.10)]';
 const secondaryGlass = 'bg-white/[0.055] backdrop-blur-xl backdrop-saturate-150 border border-white/[0.11] shadow-[0_12px_34px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.08)]';
-const floatingGlass = 'bg-[rgba(15,20,38,0.82)] backdrop-blur-[30px] backdrop-saturate-150 border border-white/[0.16] shadow-[0_26px_80px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.12)]';
+const floatingGlass = 'bg-[rgba(var(--c-0f1426-rgb),0.82)] backdrop-blur-[30px] backdrop-saturate-150 border border-white/[0.16] shadow-[0_26px_80px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.12)]';
 
 type AmbientTheme = {
   name: string;
@@ -36,6 +32,21 @@ const AMBIENT_THEMES: AmbientTheme[] = [
   { name: 'Electric Party', primary: '168,85,247', secondary: '236,72,153', accent: '45,212,191', fourth: '250,204,21' },
 ];
 
+const HOLIDAY_AMBIENT_THEMES: AmbientTheme[] = [
+  { name: 'Holly Glow', primary: '255,74,95', secondary: '31,157,85', accent: '61,220,132', fourth: '255,209,102' },
+  { name: 'Winter Frost', primary: '143,220,255', secondary: '31,157,85', accent: '232,246,255', fourth: '255,74,95' },
+  { name: 'Candy Cane', primary: '255,59,85', secondary: '126,232,166', accent: '255,240,242', fourth: '255,209,102' },
+  { name: 'Firelight', primary: '255,179,71', secondary: '255,74,95', accent: '31,157,85', fourth: '255,224,138' },
+];
+
+const HOLIDAY_CELEBRATION_THEME: AmbientTheme = {
+  name: 'Holiday Win',
+  primary: '255,74,95',
+  secondary: '61,220,132',
+  accent: '255,209,102',
+  fourth: '255,255,255',
+};
+
 const CELEBRATION_THEME: AmbientTheme = {
   name: 'Rainbow Win',
   primary: '255,79,216',
@@ -48,13 +59,15 @@ function hashSong(value: string) {
   return value.split('').reduce((total, character) => ((total << 5) - total + character.charCodeAt(0)) | 0, 0);
 }
 
-function getAmbientTheme(nowPlaying: string | undefined, hasCompletedLine: boolean) {
-  if (hasCompletedLine) return CELEBRATION_THEME;
-  if (!nowPlaying) return AMBIENT_THEMES[0];
-  return AMBIENT_THEMES[Math.abs(hashSong(nowPlaying)) % AMBIENT_THEMES.length];
+function getAmbientTheme(nowPlaying: string | undefined, hasCompletedLine: boolean, holiday: boolean) {
+  if (hasCompletedLine) return holiday ? HOLIDAY_CELEBRATION_THEME : CELEBRATION_THEME;
+  const themes = holiday ? HOLIDAY_AMBIENT_THEMES : AMBIENT_THEMES;
+  if (!nowPlaying) return themes[0];
+  return themes[Math.abs(hashSong(nowPlaying)) % themes.length];
 }
 
-function StageBackground({ theme, celebratory = false }: { theme: AmbientTheme; celebratory?: boolean }) {
+function StageBackground({ theme, celebratory = false, lights = true }: { theme: AmbientTheme; celebratory?: boolean; lights?: boolean }) {
+  const holiday = useHoliday();
   const orbTransition = 'background-color 1400ms ease, opacity 900ms ease, transform 1200ms ease';
 
   return (
@@ -71,8 +84,8 @@ function StageBackground({ theme, celebratory = false }: { theme: AmbientTheme; 
           54%, 100% { transform: translateX(260%) skewX(-16deg); opacity: 0; }
         }
         @keyframes completedLetterGlow {
-          0%, 100% { box-shadow: 0 0 20px rgba(255,215,106,.38), inset 0 1px 0 rgba(255,255,255,.45); }
-          50% { box-shadow: 0 0 34px rgba(255,215,106,.72), inset 0 1px 0 rgba(255,255,255,.65); }
+          0%, 100% { box-shadow: 0 0 20px rgba(var(--c-ffd76a-rgb),.38), inset 0 1px 0 rgba(255,255,255,.45); }
+          50% { box-shadow: 0 0 34px rgba(var(--c-ffd76a-rgb),.72), inset 0 1px 0 rgba(255,255,255,.65); }
         }
         @keyframes ambientRainbowFloat {
           0%, 100% { filter: hue-rotate(0deg) saturate(1.05); transform: scale(1); }
@@ -94,7 +107,7 @@ function StageBackground({ theme, celebratory = false }: { theme: AmbientTheme; 
         }
       `}</style>
 
-      <div className="fixed inset-0 z-0 bg-[linear-gradient(135deg,#070b16_0%,#120e28_44%,#091523_100%)]" />
+      <div className="fixed inset-0 z-0 bg-[linear-gradient(135deg,var(--c-070b16)_0%,var(--c-120e28)_44%,var(--c-091523)_100%)]" />
       <div className="fixed inset-0 z-[1] pointer-events-none overflow-hidden">
         <div
           className={`mb-ambient-motion absolute left-[-6%] top-[2%] h-[330px] w-[330px] rounded-full opacity-30 blur-[90px] ${celebratory ? 'animate-[ambientRainbowFloat_7s_ease-in-out_infinite]' : 'animate-[drift_18s_ease-in-out_infinite_alternate]'}`}
@@ -116,11 +129,14 @@ function StageBackground({ theme, celebratory = false }: { theme: AmbientTheme; 
       <div className="fixed inset-0 z-[2] pointer-events-none opacity-40 bg-[radial-gradient(circle,rgba(255,255,255,0.075)_0_1.5px,transparent_1.5px_100%)] bg-[size:120px_120px] animate-[drift_28s_linear_infinite]" />
       <div className="fixed inset-0 z-[3] pointer-events-none bg-[linear-gradient(180deg,rgba(255,255,255,0.055),transparent_18%,transparent_82%,rgba(255,255,255,0.035))]" />
       <div className="fixed inset-0 z-[4] pointer-events-none bg-black/[0.16]" />
+      {holiday && <HolidayBackdrop lights={lights} />}
     </>
   );
 }
 
 export default function Board() {
+  const holiday = useHoliday();
+  const emojiGroups = holiday ? HOLIDAY_EMOJI_GROUPS : CLASSIC_EMOJI_GROUPS;
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [playerName, setPlayerName] = useState('');
   const [inLobby, setInLobby] = useState(true);
@@ -202,7 +218,7 @@ export default function Board() {
         if (currentStoredName && currentStoredName.length >= 2) {
           setInLobby(false);
           setWaiting(false);
-          if (initializedSessionRef.current !== state.sessionId) initBoard(state.sessionId);
+          if (initializedSessionRef.current !== state.sessionId) initBoard(state.sessionId, state.holidayMode);
         }
       } else {
         setInLobby(true);
@@ -238,7 +254,7 @@ export default function Board() {
     if (gameState?.started) {
       setInLobby(false);
       setWaiting(false);
-      if (initializedSessionRef.current !== gameState.sessionId) initBoard(gameState.sessionId);
+      if (initializedSessionRef.current !== gameState.sessionId) initBoard(gameState.sessionId, gameState.holidayMode);
     }
   };
 
@@ -248,7 +264,7 @@ export default function Board() {
     setInLobby(true);
   };
 
-  const initBoard = (sessionId: string) => {
+  const initBoard = (sessionId: string, holidayMode?: boolean) => {
     initializedSessionRef.current = sessionId;
     const stored = localStorage.getItem(BOARD_STATE_KEY);
     if (stored) {
@@ -265,7 +281,7 @@ export default function Board() {
       } catch (e) {}
     }
 
-    const shuffled = shuffle(songs).slice(0, 24);
+    const shuffled = shuffle(getSongList(holidayMode)).slice(0, 24);
     shuffled.splice(12, 0, 'FREE SPACE');
     setBoardSongs(shuffled);
 
@@ -284,7 +300,7 @@ export default function Board() {
       })
     );
 
-    showToast('✨ Fresh board loaded!');
+    showToast(holidayMode ? '🎄 Fresh holiday card loaded!' : '✨ Fresh board loaded!');
   };
 
   const toggleCell = (index: number) => {
@@ -388,7 +404,7 @@ export default function Board() {
           );
         }
         playBingoFanfare();
-        const d = { origin: { y: 0.7 } };
+        const d = { origin: { y: 0.7 }, ...(holiday ? { colors: HOLIDAY_CONFETTI_COLORS } : {}) };
         confetti({ ...d, particleCount: 110, spread: 90, startVelocity: 50 });
         confetti({ ...d, particleCount: 70, angle: 60, spread: 70, origin: { x: 0.15, y: 0.65 } });
         confetti({ ...d, particleCount: 70, angle: 120, spread: 70, origin: { x: 0.85, y: 0.65 } });
@@ -412,7 +428,7 @@ export default function Board() {
   };
 
   const hasCompletedLine = winningLines.length > 0;
-  const ambientTheme = getAmbientTheme(gameState?.nowPlaying, hasCompletedLine);
+  const ambientTheme = getAmbientTheme(gameState?.nowPlaying, hasCompletedLine, holiday);
 
   if (inLobby) {
     return (
@@ -424,31 +440,33 @@ export default function Board() {
             <div className="pointer-events-none absolute inset-0 rounded-[34px] bg-[linear-gradient(135deg,rgba(255,255,255,0.24),transparent_28%,transparent_70%,rgba(255,255,255,0.12))]" />
             <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
 
-            <div className="relative rounded-[33px] bg-[linear-gradient(180deg,rgba(17,22,39,0.84),rgba(13,18,32,0.9))] px-7 py-8 md:px-9 md:py-10">
+            <div className="relative rounded-[33px] bg-[linear-gradient(180deg,rgba(var(--c-111627-rgb),0.84),rgba(var(--c-0d1220-rgb),0.9))] px-7 py-8 md:px-9 md:py-10">
               <div className="mb-7 text-center">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.08] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-white/70">
                   <span className="h-2 w-2 rounded-full bg-[#4ade80] shadow-[0_0_12px_rgba(74,222,128,0.75)] animate-pulse" />
-                  Live Party Room
+                  {holiday ? 'Holiday Party Room' : 'Live Party Room'}
                 </div>
 
                 <h1 className="m-0 text-5xl font-black uppercase leading-none tracking-[-0.05em] md:text-6xl">
-                  <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">Music</span>
+                  <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">{holiday ? 'Holiday' : 'Music'}</span>
                   <br />
-                  <span className="bg-gradient-to-r from-[#ffd76a] via-[#ff4fd8] to-[#33d8ff] bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(255,79,216,0.35)]">Bingo</span>
+                  <span className="bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(var(--c-ff4fd8-rgb),0.35)]">Bingo</span>
                 </h1>
                 <p className="mx-auto mt-4 max-w-sm text-sm font-medium text-white/[0.65] md:text-[15px]">
-                  Join the room, grab your card, and get ready to listen, mark tracks, and call BINGO.
+                  {holiday
+                    ? 'Grab your festive card, listen for the holiday hits, and be the first to call BINGO!'
+                    : 'Join the room, grab your card, and get ready to listen, mark tracks, and call BINGO.'}
                 </p>
               </div>
 
               <div className={`mb-5 rounded-[28px] p-[1px] ${secondaryGlass}`}>
                 <div className="rounded-[27px] bg-black/20 p-4">
-                  <label className="mb-2 ml-1 block text-[11px] font-black uppercase tracking-[0.28em] text-[#7fe8ff]">
+                  <label className="mb-2 ml-1 block text-[11px] font-black uppercase tracking-[0.28em] text-[var(--c-7fe8ff)]">
                     Your Name
                   </label>
                   <input
                     type="text"
-                    className="w-full rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3.5 text-base font-bold text-white outline-none transition-all placeholder:text-white/[0.28] focus:border-[#ff4fd8]/70 focus:bg-white/[0.10] focus:shadow-[0_0_0_4px_rgba(255,79,216,0.12)]"
+                    className="w-full rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3.5 text-base font-bold text-white outline-none transition-all placeholder:text-white/[0.28] focus:border-[var(--c-ff4fd8)]/70 focus:bg-white/[0.10] focus:shadow-[0_0_0_4px_rgba(var(--c-ff4fd8-rgb),0.12)]"
                     placeholder="e.g. Sarah M."
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
@@ -460,21 +478,21 @@ export default function Board() {
               </div>
 
               <button
-                className="group relative mt-1 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#ffe083] via-[#ff74da] to-[#44dcff] px-6 py-4 text-lg font-black text-[#160611] shadow-[0_18px_44px_rgba(255,79,216,0.35)] ring-1 ring-white/20 transition-all hover:-translate-y-0.5 hover:shadow-[0_24px_54px_rgba(255,79,216,0.42)] active:scale-[0.98] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale"
+                className="group relative mt-1 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--c-ffe083)] via-[var(--c-ff74da)] to-[var(--c-44dcff)] px-6 py-4 text-lg font-black text-[#160611] shadow-[0_18px_44px_rgba(var(--c-ff4fd8-rgb),0.35)] ring-1 ring-white/20 transition-all hover:-translate-y-0.5 hover:shadow-[0_24px_54px_rgba(var(--c-ff4fd8-rgb),0.42)] active:scale-[0.98] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale"
                 onClick={joinLobby}
                 disabled={waiting || playerName.trim().length < 2}
               >
                 <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,transparent_15%,rgba(255,255,255,0.45)_50%,transparent_85%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                <span className="relative">{waiting ? 'Joining...' : 'Enter Waiting Room ✨'}</span>
+                <span className="relative">{waiting ? 'Joining...' : holiday ? 'Join the Holiday Party 🎄' : 'Enter Waiting Room ✨'}</span>
               </button>
 
               {waiting && (
                 <div className="animate-pop-in mt-4 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 text-center text-sm text-white/70">
                   <div>
                     <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#4ade80] animate-pulse" />
-                    {gameState?.started ? 'Entering game...' : 'Waiting for the host to start...'}
+                    {gameState?.started ? 'Entering game...' : holiday ? 'Warming up the cocoa… waiting for the host to start.' : 'Waiting for the host to start...'}
                   </div>
-                  <button onClick={changePlayerName} className="mt-2 text-xs font-black uppercase tracking-wider text-[#33d8ff] hover:text-white">
+                  <button onClick={changePlayerName} className="mt-2 text-xs font-black uppercase tracking-wider text-[var(--c-33d8ff)] hover:text-white">
                     Change name
                   </button>
                 </div>
@@ -487,26 +505,27 @@ export default function Board() {
   }
 
   return (
-    <div className="relative min-h-dvh overflow-hidden px-2 py-2 text-[#f7f8ff] md:px-4 md:py-4 selection:bg-[#ff4fd8] selection:text-white">
-      <StageBackground theme={ambientTheme} celebratory={hasCompletedLine} />
+    <div className="relative min-h-dvh overflow-hidden px-2 py-2 text-[#f7f8ff] md:px-4 md:py-4 selection:bg-[var(--c-ff4fd8)] selection:text-white">
+      <StageBackground theme={ambientTheme} celebratory={hasCompletedLine} lights={false} />
 
       <div className="animate-pop-in relative z-10 mx-auto flex h-[calc(100dvh-16px)] w-full max-w-4xl flex-1 flex-col gap-3 2xl:max-w-6xl 2xl:gap-5 3xl:max-w-7xl">
-        <header className={`relative z-50 flex flex-none flex-wrap items-center justify-between gap-3 overflow-visible rounded-[28px] px-4 py-3 md:px-6 2xl:px-8 2xl:py-5 ${primaryGlass}`}>
+        <header className={`relative z-50 flex flex-none flex-wrap items-center justify-between gap-3 overflow-visible rounded-[28px] px-4 py-3 md:px-6 2xl:px-8 2xl:py-5 ${holiday ? '!pt-9 2xl:!pt-10' : ''} ${primaryGlass}`}>
+          {holiday && <StringLights className="!absolute z-0 rounded-t-[28px]" />}
           <div className="pointer-events-none absolute inset-0 rounded-[28px] bg-[linear-gradient(135deg,rgba(255,255,255,0.14),transparent_28%,transparent_78%,rgba(255,255,255,0.10))]" />
           <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/75 to-transparent" />
 
           <div className="relative flex items-center gap-3">
             <div>
               <h1 className="m-0 flex items-center gap-2 text-xl font-black uppercase leading-none tracking-[-0.05em] md:text-3xl 2xl:text-4xl">
-                <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">Music</span>
-                <span className="bg-gradient-to-r from-[#ffd76a] via-[#ff4fd8] to-[#33d8ff] bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(255,79,216,0.35)]">Bingo</span>
+                <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">{holiday ? 'Holiday' : 'Music'}</span>
+                <span className="bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(var(--c-ff4fd8-rgb),0.35)]">Bingo</span>
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-white/[0.55] md:text-[11px]">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-white/70">
                   <span className="h-2 w-2 rounded-full bg-[#4ade80] shadow-[0_0_12px_rgba(74,222,128,0.7)]" />
                   Live Session
                 </span>
-                <button onClick={changePlayerName} className="hidden rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[#7fe8ff] transition-colors hover:border-[#33d8ff]/40 hover:bg-[#33d8ff]/10 md:inline-flex" title="Change player name">
+                <button onClick={changePlayerName} className="hidden rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[var(--c-7fe8ff)] transition-colors hover:border-[var(--c-33d8ff)]/40 hover:bg-[var(--c-33d8ff)]/10 md:inline-flex" title="Change player name">
                   Player: {playerName} · Change
                 </button>
               </div>
@@ -518,7 +537,7 @@ export default function Board() {
               onClick={() => setShowRulesModal(true)}
               className={`relative flex items-center gap-1.5 overflow-hidden rounded-xl px-3 py-2 text-xs font-bold shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] hover:bg-white/[0.09] 2xl:px-4 2xl:py-2.5 2xl:text-sm ${secondaryGlass}`}
             >
-              <BookOpen size={14} className="text-[#33d8ff] 2xl:h-4 2xl:w-4" />
+              <BookOpen size={14} className="text-[var(--c-33d8ff)] 2xl:h-4 2xl:w-4" />
               <span className="hidden sm:inline">How To Play</span>
             </button>
 
@@ -528,7 +547,7 @@ export default function Board() {
               className={`relative flex items-center gap-1.5 overflow-hidden rounded-xl px-3 py-2 text-xs font-bold shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] hover:bg-white/[0.09] 2xl:px-4 2xl:py-2.5 2xl:text-sm ${secondaryGlass}`}
               title="Send a reaction to the stage screen"
             >
-              <SmilePlus size={14} className="text-[#ff4fd8] 2xl:h-4 2xl:w-4" />
+              <SmilePlus size={14} className="text-[var(--c-ff4fd8)] 2xl:h-4 2xl:w-4" />
               <span className="hidden sm:inline">React</span>
             </button>
 
@@ -543,11 +562,11 @@ export default function Board() {
                     style={{ top: `${pickerCoords.top}px`, right: `${pickerCoords.right}px` }}
                     className={`animate-pop-in fixed z-[9999] w-[280px] rounded-[24px] p-5 ${floatingGlass}`}
                   >
-                    <div className="pointer-events-none absolute inset-0 rounded-[24px] bg-[#070b16]/80" />
+                    <div className="pointer-events-none absolute inset-0 rounded-[24px] bg-[var(--c-070b16)]/80" />
                     <div className="pointer-events-none absolute inset-0 rounded-[24px] bg-[linear-gradient(135deg,rgba(255,255,255,0.16),transparent_30%,transparent_70%,rgba(255,255,255,0.12))]" />
 
                     <div className="relative z-10 flex flex-col gap-4">
-                      {EMOJI_GROUPS.map((group) => (
+                      {emojiGroups.map((group) => (
                         <div key={group.label}>
                           <div className="mb-2 ml-1 text-[11px] font-black uppercase tracking-[0.24em] text-white/75 drop-shadow-md">
                             {group.label}
@@ -574,7 +593,7 @@ export default function Board() {
             <button
               className={`relative overflow-hidden rounded-xl px-5 py-2.5 text-xs font-black transition-all duration-300 md:px-6 md:text-sm 2xl:px-8 2xl:py-3 2xl:text-base active:scale-[0.96] ${
                 winningLines.length > 0 && !hasConfirmedWin
-                  ? 'bg-gradient-to-br from-[#ffe083] via-[#ff74da] to-[#44dcff] text-[#1a0510] ring-2 ring-white/[0.5] shadow-[0_0_24px_rgba(255,79,216,0.6)] animate-pulse hover:shadow-[0_0_34px_rgba(255,79,216,0.8)]'
+                  ? 'bg-gradient-to-br from-[var(--c-ffe083)] via-[var(--c-ff74da)] to-[var(--c-44dcff)] text-[#1a0510] ring-2 ring-white/[0.5] shadow-[0_0_24px_rgba(var(--c-ff4fd8-rgb),0.6)] animate-pulse hover:shadow-[0_0_34px_rgba(var(--c-ff4fd8-rgb),0.8)]'
                   : `${secondaryGlass} text-white/70 hover:bg-white/[0.09]`
               }`}
               onClick={handleCallBingo}
@@ -595,7 +614,7 @@ export default function Board() {
               <h2 className="text-xs font-black uppercase tracking-[0.24em] text-white/90 md:text-sm 2xl:text-base">Your Bingo Card</h2>
               <p className="mt-0.5 text-[10px] text-white/60 md:text-xs 2xl:text-sm">Mark 5 tiles in a row, column, or diagonal to win.</p>
             </div>
-            <div className={`rounded-full px-3 py-1.5 text-[10px] font-bold transition-colors 2xl:px-4 2xl:py-2 2xl:text-xs ${secondaryGlass} ${winningLines.length > 0 ? 'text-[#ff4fd8] border-[#ff4fd8]/30 bg-[#ff4fd8]/10' : 'text-[#7fe8ff]'}`}>
+            <div className={`rounded-full px-3 py-1.5 text-[10px] font-bold transition-colors 2xl:px-4 2xl:py-2 2xl:text-xs ${secondaryGlass} ${winningLines.length > 0 ? 'text-[var(--c-ff4fd8)] border-[var(--c-ff4fd8)]/30 bg-[var(--c-ff4fd8)]/10' : 'text-[var(--c-7fe8ff)]'}`}>
               {completedLineCount > 0
                 ? `🔥 ${completedLineCount} Line${completedLineCount === 1 ? '' : 's'} Complete!`
                 : nearWins.length > 0
@@ -607,17 +626,17 @@ export default function Board() {
           </div>
 
           <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 py-3 md:px-5 md:py-5 2xl:px-8 2xl:py-8">
-            <div className="mb-1.5 grid w-full max-w-[min(100%,calc(100dvh-280px))] grid-cols-5 gap-1 text-center text-sm font-black tracking-[0.28em] text-[#ffd76a] md:mb-2 md:gap-3 md:text-2xl 2xl:mb-3 2xl:max-w-[min(100%,calc(100dvh-340px))] 2xl:gap-4 2xl:text-3xl 3xl:max-w-[min(100%,calc(100dvh-400px))] 3xl:text-4xl">
+            <div className="mb-1.5 grid w-full max-w-[min(100%,calc(100dvh-280px))] grid-cols-5 gap-1 text-center text-sm font-black tracking-[0.28em] text-[var(--c-ffd76a)] md:mb-2 md:gap-3 md:text-2xl 2xl:mb-3 2xl:max-w-[min(100%,calc(100dvh-340px))] 2xl:gap-4 2xl:text-3xl 3xl:max-w-[min(100%,calc(100dvh-400px))] 3xl:text-4xl">
               {['B', 'I', 'N', 'G', 'O'].map((letter, colIdx) => {
                 const columnSelectedCount = [0, 1, 2, 3, 4].filter((rowIdx) => selected[rowIdx * 5 + colIdx]).length;
                 const isColComplete = columnSelectedCount === 5;
 
                 const letterStateClass = isColComplete
-                  ? 'mb-letter-pulse border-[#ffd76a]/70 bg-[linear-gradient(145deg,rgba(255,232,146,0.98),rgba(255,199,74,0.92))] text-[#251400] shadow-[0_0_28px_rgba(255,215,106,0.62),inset_0_1px_0_rgba(255,255,255,0.68)] animate-[completedLetterGlow_2.3s_ease-in-out_infinite]'
+                  ? 'mb-letter-pulse border-[var(--c-ffd76a)]/70 bg-[linear-gradient(145deg,rgba(255,232,146,0.98),rgba(255,199,74,0.92))] text-[#251400] shadow-[0_0_28px_rgba(var(--c-ffd76a-rgb),0.62),inset_0_1px_0_rgba(255,255,255,0.68)] animate-[completedLetterGlow_2.3s_ease-in-out_infinite]'
                   : columnSelectedCount === 4
-                  ? 'mb-letter-pulse border-[#ffd76a]/55 bg-[linear-gradient(145deg,rgba(255,215,106,0.24),rgba(255,79,216,0.13))] text-[#ffe9a8] shadow-[0_0_22px_rgba(255,215,106,0.30),inset_0_1px_0_rgba(255,255,255,0.16)] animate-pulse'
+                  ? 'mb-letter-pulse border-[var(--c-ffd76a)]/55 bg-[linear-gradient(145deg,rgba(var(--c-ffd76a-rgb),0.24),rgba(var(--c-ff4fd8-rgb),0.13))] text-[#ffe9a8] shadow-[0_0_22px_rgba(var(--c-ffd76a-rgb),0.30),inset_0_1px_0_rgba(255,255,255,0.16)] animate-pulse'
                   : columnSelectedCount >= 3
-                  ? 'border-white/20 bg-[linear-gradient(145deg,rgba(255,79,216,0.18),rgba(139,92,246,0.18),rgba(51,216,255,0.14))] text-white shadow-[0_0_18px_rgba(139,92,246,0.24),inset_0_1px_0_rgba(255,255,255,0.13)]'
+                  ? 'border-white/20 bg-[linear-gradient(145deg,rgba(var(--c-ff4fd8-rgb),0.18),rgba(var(--c-8b5cf6-rgb),0.18),rgba(var(--c-33d8ff-rgb),0.14))] text-white shadow-[0_0_18px_rgba(var(--c-8b5cf6-rgb),0.24),inset_0_1px_0_rgba(255,255,255,0.13)]'
                   : columnSelectedCount >= 1
                   ? 'border-white/[0.13] bg-white/[0.07] text-white/[0.88] shadow-[0_8px_24px_rgba(0,0,0,0.20),inset_0_1px_0_rgba(255,255,255,0.09)]'
                   : `${secondaryGlass} text-white/[0.62]`;
@@ -648,23 +667,23 @@ export default function Board() {
                 let cellClass = 'group relative flex aspect-square w-full cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-xl border p-0.5 text-center shadow-[0_14px_30px_rgba(0,0,0,0.24)] transition-all duration-200 md:rounded-2xl md:p-2 2xl:p-3 active:scale-[0.96] ';
 
                 if (isFree) {
-                  cellClass += ' border-[#ffd76a]/[0.35] bg-[linear-gradient(145deg,rgba(255,215,106,0.18),rgba(255,79,216,0.18),rgba(51,216,255,0.18))] backdrop-blur-xl cursor-default shadow-[0_18px_38px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.18)]';
+                  cellClass += ' border-[var(--c-ffd76a)]/[0.35] bg-[linear-gradient(145deg,rgba(var(--c-ffd76a-rgb),0.18),rgba(var(--c-ff4fd8-rgb),0.18),rgba(var(--c-33d8ff-rgb),0.18))] backdrop-blur-xl cursor-default shadow-[0_18px_38px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.18)]';
                 } else if (isSelected) {
-                  cellClass += ' border-[#8ce8ff]/70 bg-[linear-gradient(145deg,rgba(13,20,38,0.86),rgba(35,24,67,0.84),rgba(13,31,48,0.82))] backdrop-blur-xl shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_0_22px_rgba(51,216,255,0.25),0_18px_42px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.16)] hover:-translate-y-0.5 active:translate-y-0';
+                  cellClass += ' border-[#8ce8ff]/70 bg-[linear-gradient(145deg,rgba(var(--c-0d1426-rgb),0.86),rgba(var(--c-231843-rgb),0.84),rgba(var(--c-0d1f30-rgb),0.82))] backdrop-blur-xl shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_0_22px_rgba(var(--c-33d8ff-rgb),0.25),0_18px_42px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.16)] hover:-translate-y-0.5 active:translate-y-0';
                 } else {
                   cellClass += ' border-white/10 bg-white/[0.06] backdrop-blur-xl shadow-[0_14px_30px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.10)] hover:-translate-y-0.5 active:translate-y-0 hover:border-white/20 hover:bg-white/[0.09]';
                 }
 
                 if (isWin) {
-                  cellClass += ' ring-2 ring-white/90 ring-offset-2 ring-offset-black/50 shadow-[0_0_0_1px_rgba(255,255,255,0.2),0_0_24px_rgba(255,215,106,0.75)]';
+                  cellClass += ' ring-2 ring-white/90 ring-offset-2 ring-offset-black/50 shadow-[0_0_0_1px_rgba(255,255,255,0.2),0_0_24px_rgba(var(--c-ffd76a-rgb),0.75)]';
                 } else if (isNear && !isSelected) {
-                  cellClass += ' border-[#33d8ff]/60 shadow-[0_0_18px_rgba(51,216,255,0.35)] animate-pulse';
+                  cellClass += ' border-[var(--c-33d8ff)]/60 shadow-[0_0_18px_rgba(var(--c-33d8ff-rgb),0.35)] animate-pulse';
                 }
 
                 return (
                   <div
                     key={i}
-                    className={`${cellClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fe8ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080d18]`}
+                    className={`${cellClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-7fe8ff)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--c-080d18)]`}
                     onClick={() => toggleCell(i)}
                     onKeyDown={(event) => {
                       if (!isFree && (event.key === 'Enter' || event.key === ' ')) {
@@ -683,7 +702,7 @@ export default function Board() {
 
                     {isSelected && !isFree && (
                       <>
-                        <span className="absolute right-1 top-1 z-20 flex h-4 w-4 items-center justify-center rounded-full border border-white/30 bg-white/[0.14] text-white shadow-[0_4px_14px_rgba(0,0,0,0.30),0_0_14px_rgba(51,216,255,0.28)] backdrop-blur-md sm:h-5 sm:w-5 md:right-1.5 md:top-1.5 md:h-6 md:w-6">
+                        <span className="absolute right-1 top-1 z-20 flex h-4 w-4 items-center justify-center rounded-full border border-white/30 bg-white/[0.14] text-white shadow-[0_4px_14px_rgba(0,0,0,0.30),0_0_14px_rgba(var(--c-33d8ff-rgb),0.28)] backdrop-blur-md sm:h-5 sm:w-5 md:right-1.5 md:top-1.5 md:h-6 md:w-6">
                           <Check className="h-2.5 w-2.5 stroke-[3.25] sm:h-3 sm:w-3 md:h-3.5 md:w-3.5" />
                         </span>
                         <span className="mb-tile-shimmer pointer-events-none absolute inset-y-[-15%] left-[-45%] z-[5] w-[34%] bg-gradient-to-r from-transparent via-white/30 to-transparent blur-[1px] animate-[tileGlassShimmer_3.4s_ease-in-out_infinite]" />
@@ -692,7 +711,9 @@ export default function Board() {
 
                     {isFree ? (
                       <div className="relative z-10 flex flex-col items-center font-black uppercase leading-tight">
-                        <Sparkles className="mb-0.5 h-3.5 w-3.5 text-[#ffd76a] md:h-5 md:w-5 2xl:h-7 2xl:w-7" />
+                        {holiday
+                          ? <TreePine className="mb-0.5 h-4 w-4 text-[var(--c-33d8ff)] drop-shadow-[0_0_10px_rgba(var(--c-ffd76a-rgb),0.8)] md:h-6 md:w-6 2xl:h-8 2xl:w-8" />
+                          : <Sparkles className="mb-0.5 h-3.5 w-3.5 text-[var(--c-ffd76a)] md:h-5 md:w-5 2xl:h-7 2xl:w-7" />}
                         <span className="text-[9px] drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] sm:text-[10px] md:text-base 2xl:text-xl">FREE</span>
                       </div>
                     ) : (
@@ -712,7 +733,7 @@ export default function Board() {
                             {title}
                           </div>
                           <div
-                            className={`mt-[3px] w-full text-balance font-bold leading-tight drop-shadow-md md:mt-1 ${isSelected ? 'text-white/[0.92]' : 'text-[#ffd76a]'}`}
+                            className={`mt-[3px] w-full text-balance font-bold leading-tight drop-shadow-md md:mt-1 ${isSelected ? 'text-white/[0.92]' : 'text-[var(--c-ffd76a)]'}`}
                             style={{
                               fontSize: 'clamp(6px, 13cqi, 14px)',
                               wordBreak: 'normal',
@@ -743,10 +764,10 @@ export default function Board() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
           <div className={`animate-pop-in relative w-full max-w-lg overflow-hidden rounded-[30px] p-[1px] ${floatingGlass}`}>
             <div className="pointer-events-none absolute inset-0 rounded-[30px] bg-[linear-gradient(135deg,rgba(255,255,255,0.18),transparent_30%,transparent_72%,rgba(255,255,255,0.12))]" />
-            <div className="relative rounded-[29px] bg-[linear-gradient(180deg,rgba(16,22,37,0.92),rgba(12,17,31,0.95))] p-6">
+            <div className="relative rounded-[29px] bg-[linear-gradient(180deg,rgba(var(--c-101625-rgb),0.92),rgba(var(--c-0c111f-rgb),0.95))] p-6">
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <h2 className="flex items-center gap-2 text-xl font-black uppercase text-white">
-                  <BookOpen className="text-[#33d8ff]" /> How To Play
+                  <BookOpen className="text-[var(--c-33d8ff)]" /> How To Play
                 </h2>
                 <button onClick={() => setShowRulesModal(false)} className="rounded-full bg-white/10 p-1 text-white/70 transition-all hover:bg-white/20 hover:text-white active:scale-95">
                   <X className="h-5 w-5" />
@@ -755,22 +776,22 @@ export default function Board() {
 
               <div className="mb-6 space-y-3 text-xs leading-relaxed text-white/80">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
-                  <strong className="mb-1 block text-sm text-[#ffd76a]">1. Listen & Identify</strong>
+                  <strong className="mb-1 block text-sm text-[var(--c-ffd76a)]">1. Listen & Identify</strong>
                   The host plays song clips. Listen carefully to identify the track name or artist.
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
-                  <strong className="mb-1 block text-sm text-[#ff4fd8]">2. Mark Your Card</strong>
+                  <strong className="mb-1 block text-sm text-[var(--c-ff4fd8)]">2. Mark Your Card</strong>
                   If the song appears on your 5x5 grid, click or tap the tile to mark it. The center FREE space is already marked.
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
-                  <strong className="mb-1 block text-sm text-[#33d8ff]">3. Call Bingo!</strong>
+                  <strong className="mb-1 block text-sm text-[var(--c-33d8ff)]">3. Call Bingo!</strong>
                   Complete 5 tiles in any horizontal, vertical, or diagonal line and click <b>CALL BINGO</b>.
                 </div>
               </div>
 
               <button
                 onClick={() => setShowRulesModal(false)}
-                className="w-full rounded-2xl bg-gradient-to-r from-[#ffe083] via-[#ff74da] to-[#44dcff] py-3 text-sm font-black text-black shadow-[0_14px_32px_rgba(255,79,216,0.32)] transition-all hover:-translate-y-0.5 active:scale-[0.98] active:translate-y-0"
+                className="w-full rounded-2xl bg-gradient-to-r from-[var(--c-ffe083)] via-[var(--c-ff74da)] to-[var(--c-44dcff)] py-3 text-sm font-black text-black shadow-[0_14px_32px_rgba(var(--c-ff4fd8-rgb),0.32)] transition-all hover:-translate-y-0.5 active:scale-[0.98] active:translate-y-0"
               >
                 Got It! Let's Play 🎵
               </button>
@@ -780,15 +801,15 @@ export default function Board() {
       )}
 
       {showWinModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#03060e]/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--c-03060e)]/80 p-4 backdrop-blur-md">
           <div className={`animate-pop-in relative w-full max-w-md overflow-hidden rounded-[30px] p-[1px] ${floatingGlass}`}>
             <div className="pointer-events-none absolute inset-0 rounded-[30px] bg-[linear-gradient(135deg,rgba(255,255,255,0.18),transparent_30%,transparent_72%,rgba(255,255,255,0.12))]" />
-            <div className="relative rounded-[29px] bg-[linear-gradient(180deg,rgba(16,22,37,0.92),rgba(12,17,31,0.96))] p-6 text-center">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,79,216,0.10),transparent_36%),radial-gradient(circle_at_bottom,rgba(51,216,255,0.10),transparent_34%)]" />
+            <div className="relative rounded-[29px] bg-[linear-gradient(180deg,rgba(var(--c-101625-rgb),0.92),rgba(var(--c-0c111f-rgb),0.96))] p-6 text-center">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(var(--c-ff4fd8-rgb),0.10),transparent_36%),radial-gradient(circle_at_bottom,rgba(var(--c-33d8ff-rgb),0.10),transparent_34%)]" />
 
               {claimInFlight ? (
                 <>
-                  <h2 className="mb-2 bg-gradient-to-br from-[#ffd76a] via-white to-[#ff4fd8] bg-clip-text text-3xl font-black uppercase tracking-[-0.05em] text-transparent">Checking...</h2>
+                  <h2 className="mb-2 bg-gradient-to-br from-[var(--c-ffd76a)] via-white to-[var(--c-ff4fd8)] bg-clip-text text-3xl font-black uppercase tracking-[-0.05em] text-transparent">Checking...</h2>
                   <div className="mb-6 flex items-center justify-center gap-2 text-sm text-white/80">
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />
                     Validating your bingo with the host...
@@ -800,18 +821,18 @@ export default function Board() {
                   <p className="mb-6 text-sm text-white/80">{claimError}</p>
                   <button
                     onClick={() => { setShowWinModal(false); setClaimError(null); }}
-                    className="relative z-10 mb-3 w-full rounded-2xl bg-[#33d8ff] py-3 font-black text-[#06121a] transition-all hover:brightness-110 active:scale-[0.98]"
+                    className="relative z-10 mb-3 w-full rounded-2xl bg-[var(--c-33d8ff)] py-3 font-black text-[var(--c-06121a)] transition-all hover:brightness-110 active:scale-[0.98]"
                   >
                     Return and Try Again
                   </button>
                 </>
               ) : winClaim?.status === 'valid' ? (
                 <>
-                  <h2 className="mb-2 bg-gradient-to-br from-[#ffd76a] via-white to-[#ff4fd8] bg-clip-text text-4xl font-black uppercase tracking-[-0.05em] text-transparent drop-shadow-[0_0_15px_rgba(255,215,106,0.3)]">BINGO!</h2>
+                  <h2 className="mb-2 bg-gradient-to-br from-[var(--c-ffd76a)] via-white to-[var(--c-ff4fd8)] bg-clip-text text-4xl font-black uppercase tracking-[-0.05em] text-transparent drop-shadow-[0_0_15px_rgba(var(--c-ffd76a-rgb),0.3)]">BINGO!</h2>
                   <p className="mb-4 text-sm text-white/80">Your claim is in. The host has been notified.</p>
-                  {winClaim.winningLines?.[0] && <p className="mb-4 text-sm font-bold text-[#33d8ff]">{winClaim.winningLines[0].label}</p>}
+                  {winClaim.winningLines?.[0] && <p className="mb-4 text-sm font-bold text-[var(--c-33d8ff)]">{winClaim.winningLines[0].label}</p>}
                   {winClaim.position && (
-                    <div className="mb-6 inline-flex items-center justify-center gap-2 rounded-full border border-[#ffd76a]/[0.35] bg-gradient-to-br from-[#ffd76a]/[0.18] to-[#ff4fd8]/[0.10] px-6 py-3 text-xl font-black text-[#ffd76a] shadow-[0_0_20px_rgba(255,215,106,0.2)]">
+                    <div className="mb-6 inline-flex items-center justify-center gap-2 rounded-full border border-[var(--c-ffd76a)]/[0.35] bg-gradient-to-br from-[var(--c-ffd76a)]/[0.18] to-[var(--c-ff4fd8)]/[0.10] px-6 py-3 text-xl font-black text-[var(--c-ffd76a)] shadow-[0_0_20px_rgba(var(--c-ffd76a-rgb),0.2)]">
                       {winClaim.position === 1
                         ? '🥇 1st Place'
                         : winClaim.position === 2

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./theme-colors.css";
 
 @theme {
   --font-sans: "Plus Jakarta Sans", sans-serif;
@@ -30,23 +31,23 @@
    ========================================================= */
 
 :root {
-  --party-bg-deep: #10051f;
-  --party-bg-mid: #26104d;
+  --party-bg-deep: var(--c-10051f);
+  --party-bg-mid: var(--c-26104d);
   --party-bg-bright: #451576;
 
-  --party-pink: #ff4fd8;
-  --party-pink-soft: #ff8ce8;
-  --party-blue: #33d8ff;
-  --party-purple: #a76dff;
-  --party-gold: #ffd76a;
+  --party-pink: var(--c-ff4fd8);
+  --party-pink-soft: var(--c-ff8ce8);
+  --party-blue: var(--c-33d8ff);
+  --party-purple: var(--c-a76dff);
+  --party-gold: var(--c-ffd76a);
   --party-green: #65f4b6;
 
   --party-text: #ffffff;
   --party-text-muted: rgba(255, 255, 255, 0.72);
   --party-text-soft: rgba(255, 255, 255, 0.54);
 
-  --party-panel: rgba(20, 9, 42, 0.7);
-  --party-panel-strong: rgba(25, 10, 52, 0.88);
+  --party-panel: rgba(var(--c-14092a-rgb), 0.7);
+  --party-panel-strong: rgba(var(--c-190a34-rgb), 0.88);
   --party-border: rgba(255, 255, 255, 0.14);
   --party-border-bright: rgba(255, 255, 255, 0.25);
 
@@ -75,8 +76,8 @@ body {
   font-family: var(--font-sans);
   color: var(--party-text);
   background:
-    radial-gradient(circle at 20% 10%, rgba(255, 79, 216, 0.15), transparent 32%),
-    radial-gradient(circle at 85% 20%, rgba(51, 216, 255, 0.14), transparent 35%),
+    radial-gradient(circle at 20% 10%, rgba(var(--c-ff4fd8-rgb), 0.15), transparent 32%),
+    radial-gradient(circle at 85% 20%, rgba(var(--c-33d8ff-rgb), 0.14), transparent 35%),
     linear-gradient(145deg, var(--party-bg-deep), var(--party-bg-mid));
   overflow-x: hidden;
 }
@@ -99,7 +100,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(51, 216, 255, 0.9);
+  outline: 3px solid rgba(var(--c-33d8ff-rgb), 0.9);
   outline-offset: 4px;
 }
 
@@ -116,9 +117,9 @@ textarea:focus-visible {
   overflow: hidden;
   color: var(--party-text);
   background:
-    radial-gradient(circle at 50% -15%, rgba(255, 215, 106, 0.2), transparent 35%),
-    radial-gradient(circle at 8% 30%, rgba(255, 79, 216, 0.24), transparent 32%),
-    radial-gradient(circle at 92% 35%, rgba(51, 216, 255, 0.2), transparent 32%),
+    radial-gradient(circle at 50% -15%, rgba(var(--c-ffd76a-rgb), 0.2), transparent 35%),
+    radial-gradient(circle at 8% 30%, rgba(var(--c-ff4fd8-rgb), 0.24), transparent 32%),
+    radial-gradient(circle at 92% 35%, rgba(var(--c-33d8ff-rgb), 0.2), transparent 32%),
     linear-gradient(
       145deg,
       var(--party-bg-deep) 0%,
@@ -135,9 +136,9 @@ textarea:focus-visible {
   content: "";
   pointer-events: none;
   background:
-    radial-gradient(circle at 25% 30%, rgba(255, 79, 216, 0.28), transparent 25%),
-    radial-gradient(circle at 72% 36%, rgba(51, 216, 255, 0.24), transparent 27%),
-    radial-gradient(circle at 50% 78%, rgba(167, 109, 255, 0.2), transparent 30%);
+    radial-gradient(circle at 25% 30%, rgba(var(--c-ff4fd8-rgb), 0.28), transparent 25%),
+    radial-gradient(circle at 72% 36%, rgba(var(--c-33d8ff-rgb), 0.24), transparent 27%),
+    radial-gradient(circle at 50% 78%, rgba(var(--c-a76dff-rgb), 0.2), transparent 30%);
   filter: blur(48px);
   transform: translateZ(0);
   animation: auroraDrift 14s ease-in-out infinite alternate;
@@ -191,7 +192,7 @@ textarea:focus-visible {
   background: linear-gradient(
     to bottom,
     rgba(255, 255, 255, 0.34),
-    rgba(51, 216, 255, 0.06) 52%,
+    rgba(var(--c-33d8ff-rgb), 0.06) 52%,
     transparent
   );
   filter: blur(22px);
@@ -206,8 +207,8 @@ textarea:focus-visible {
   opacity: 0.16;
   background: linear-gradient(
     to bottom,
-    rgba(255, 215, 106, 0.34),
-    rgba(255, 79, 216, 0.05) 55%,
+    rgba(var(--c-ffd76a-rgb), 0.34),
+    rgba(var(--c-ff4fd8-rgb), 0.05) 55%,
     transparent
   );
   animation-delay: -4.5s;
@@ -244,14 +245,14 @@ textarea:focus-visible {
     rgba(255, 255, 255, 0.16),
     transparent 35%,
     transparent 70%,
-    rgba(51, 216, 255, 0.08)
+    rgba(var(--c-33d8ff-rgb), 0.08)
   );
 }
 
 .party-surface--hero {
   border-color: var(--party-border-bright);
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 79, 216, 0.13), transparent 45%),
+    radial-gradient(circle at 50% 0%, rgba(var(--c-ff4fd8-rgb), 0.13), transparent 45%),
     linear-gradient(
       145deg,
       rgba(255, 255, 255, 0.1),
@@ -268,10 +269,10 @@ textarea:focus-visible {
 }
 
 .party-surface--interactive:hover {
-  border-color: rgba(51, 216, 255, 0.34);
+  border-color: rgba(var(--c-33d8ff-rgb), 0.34);
   box-shadow:
     0 28px 75px rgba(0, 0, 0, 0.42),
-    0 0 38px rgba(51, 216, 255, 0.1);
+    0 0 38px rgba(var(--c-33d8ff-rgb), 0.1);
   transform: translateY(-3px);
 }
 
@@ -285,7 +286,7 @@ textarea:focus-visible {
   justify-content: center;
   filter:
     drop-shadow(0 12px 20px rgba(0, 0, 0, 0.35))
-    drop-shadow(0 0 26px rgba(255, 79, 216, 0.2));
+    drop-shadow(0 0 26px rgba(var(--c-ff4fd8-rgb), 0.2));
   animation: logoFloat 4s ease-in-out infinite;
 }
 
@@ -319,7 +320,7 @@ textarea:focus-visible {
   text-wrap: balance;
   text-shadow:
     0 12px 38px rgba(0, 0, 0, 0.36),
-    0 0 32px rgba(255, 79, 216, 0.14);
+    0 0 32px rgba(var(--c-ff4fd8-rgb), 0.14);
 }
 
 .party-title-gradient {
@@ -398,17 +399,17 @@ textarea:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: var(--party-radius-lg);
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 215, 106, 0.15), transparent 38%),
-    radial-gradient(circle at 0% 100%, rgba(255, 79, 216, 0.15), transparent 42%),
+    radial-gradient(circle at 50% 0%, rgba(var(--c-ffd76a-rgb), 0.15), transparent 38%),
+    radial-gradient(circle at 0% 100%, rgba(var(--c-ff4fd8-rgb), 0.15), transparent 42%),
     linear-gradient(
       145deg,
       rgba(255, 255, 255, 0.12),
       rgba(255, 255, 255, 0.035)
     ),
-    rgba(22, 8, 48, 0.88);
+    rgba(var(--c-160830-rgb), 0.88);
   box-shadow:
     0 32px 90px rgba(0, 0, 0, 0.46),
-    0 0 70px rgba(255, 79, 216, 0.1),
+    0 0 70px rgba(var(--c-ff4fd8-rgb), 0.1),
     inset 0 1px rgba(255, 255, 255, 0.13);
   backdrop-filter: blur(25px) saturate(145%);
   -webkit-backdrop-filter: blur(25px) saturate(145%);
@@ -495,7 +496,7 @@ textarea:focus-visible {
   min-height: 7px;
   border-radius: var(--party-radius-pill);
   background: linear-gradient(to top, var(--party-pink), var(--party-blue));
-  box-shadow: 0 0 10px rgba(51, 216, 255, 0.28);
+  box-shadow: 0 0 10px rgba(var(--c-33d8ff-rgb), 0.28);
   transform-origin: bottom;
   animation: wavePulse 0.8s ease-in-out infinite alternate;
 }
@@ -578,8 +579,8 @@ textarea:focus-visible {
     );
   background-size: 180% 180%;
   box-shadow:
-    0 16px 36px rgba(255, 79, 216, 0.25),
-    0 0 30px rgba(51, 216, 255, 0.1);
+    0 16px 36px rgba(var(--c-ff4fd8-rgb), 0.25),
+    0 0 30px rgba(var(--c-33d8ff-rgb), 0.1);
   animation: gradientShift 7s ease infinite;
 }
 
@@ -588,22 +589,22 @@ textarea:focus-visible {
   background:
     linear-gradient(
       110deg,
-      #ff62de,
+      var(--c-ff62de),
       #b27cff,
       #4f95ff
     );
   background-size: 180% 180%;
   box-shadow:
-    0 19px 42px rgba(255, 79, 216, 0.32),
-    0 0 36px rgba(51, 216, 255, 0.16);
+    0 19px 42px rgba(var(--c-ff4fd8-rgb), 0.32),
+    0 0 36px rgba(var(--c-33d8ff-rgb), 0.16);
 }
 
 .party-button--gold {
-  color: #2d1533;
+  color: var(--c-2d1533);
   border-color: rgba(255, 241, 179, 0.55);
   background: linear-gradient(135deg, #fff1a7, var(--party-gold));
   box-shadow:
-    0 16px 36px rgba(255, 215, 106, 0.25),
+    0 16px 36px rgba(var(--c-ffd76a-rgb), 0.25),
     inset 0 1px rgba(255, 255, 255, 0.5);
 }
 
@@ -659,15 +660,15 @@ textarea:focus-visible {
 }
 
 .party-note--pink {
-  color: rgba(255, 79, 216, 0.62);
+  color: rgba(var(--c-ff4fd8-rgb), 0.62);
 }
 
 .party-note--blue {
-  color: rgba(51, 216, 255, 0.58);
+  color: rgba(var(--c-33d8ff-rgb), 0.58);
 }
 
 .party-note--gold {
-  color: rgba(255, 215, 106, 0.62);
+  color: rgba(var(--c-ffd76a-rgb), 0.62);
 }
 
 .party-note--bounce {
@@ -695,8 +696,8 @@ textarea:focus-visible {
   padding: 24px;
   overflow: hidden;
   background:
-    radial-gradient(circle at center, rgba(255, 215, 106, 0.2), transparent 35%),
-    rgba(9, 3, 24, 0.82);
+    radial-gradient(circle at center, rgba(var(--c-ffd76a-rgb), 0.2), transparent 35%),
+    rgba(var(--c-090318-rgb), 0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -710,17 +711,17 @@ textarea:focus-visible {
   border-radius: clamp(26px, 5vw, 42px);
   text-align: center;
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 215, 106, 0.24), transparent 42%),
+    radial-gradient(circle at 50% 0%, rgba(var(--c-ffd76a-rgb), 0.24), transparent 42%),
     linear-gradient(
       145deg,
       rgba(255, 255, 255, 0.15),
       rgba(255, 255, 255, 0.045)
     ),
-    rgba(35, 11, 68, 0.95);
+    rgba(var(--c-230b44-rgb), 0.95);
   box-shadow:
     0 40px 120px rgba(0, 0, 0, 0.6),
-    0 0 90px rgba(255, 215, 106, 0.2),
-    0 0 70px rgba(255, 79, 216, 0.16);
+    0 0 90px rgba(var(--c-ffd76a-rgb), 0.2),
+    0 0 70px rgba(var(--c-ff4fd8-rgb), 0.16);
   animation: winnerBurst 0.8s cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
@@ -757,7 +758,7 @@ textarea:focus-visible {
   width: min(75vw, 600px);
   aspect-ratio: 1;
   pointer-events: none;
-  border: 2px solid rgba(255, 215, 106, 0.25);
+  border: 2px solid rgba(var(--c-ffd76a-rgb), 0.25);
   border-radius: 50%;
   transform: translate(-50%, -50%);
   animation: ringPulse 2.4s ease-out infinite;
@@ -864,14 +865,14 @@ textarea:focus-visible {
   0%,
   100% {
     box-shadow:
-      0 10px 32px rgba(255, 79, 216, 0.26),
-      0 0 34px rgba(51, 216, 255, 0.14);
+      0 10px 32px rgba(var(--c-ff4fd8-rgb), 0.26),
+      0 0 34px rgba(var(--c-33d8ff-rgb), 0.14);
   }
 
   50% {
     box-shadow:
-      0 10px 38px rgba(51, 216, 255, 0.32),
-      0 0 52px rgba(255, 215, 106, 0.22);
+      0 10px 38px rgba(var(--c-33d8ff-rgb), 0.32),
+      0 0 52px rgba(var(--c-ffd76a-rgb), 0.22);
   }
 }
 
@@ -1143,5 +1144,108 @@ textarea:focus-visible {
   .party-note,
   .party-equalizer-bar {
     animation: none !important;
+  }
+}
+/* =========================================================
+   HOLIDAY EDITION
+   ========================================================= */
+
+:root[data-theme="holiday"] {
+  --party-bg-bright: #1d5a37;
+  --party-green: #7ee8a6;
+}
+
+:root[data-theme="holiday"] body {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 74, 95, 0.14), transparent 32%),
+    radial-gradient(circle at 85% 20%, rgba(61, 220, 132, 0.12), transparent 35%),
+    linear-gradient(145deg, var(--party-bg-deep), var(--party-bg-mid));
+}
+
+.holiday-flake {
+  position: absolute;
+  top: -6vh;
+  will-change: transform;
+  animation-name: holidaySnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.holiday-flake-glyph {
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+}
+
+.holiday-flake-dot {
+  border-radius: 999px;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, 0.85) 45%, rgba(255, 255, 255, 0) 72%);
+}
+
+@keyframes holidaySnowFall {
+  0% { transform: translate3d(0, -6vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--sway, 0px), 50vh, 0) rotate(180deg); }
+  100% { transform: translate3d(calc(var(--sway, 0px) * -0.5), 108vh, 0) rotate(360deg); }
+}
+
+/* The sagging wire is drawn once per 64px bulb spacing. */
+.holiday-lights {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24' viewBox='0 0 64 24'%3E%3Cpath d='M0 3 Q32 22 64 3' fill='none' stroke='%23163d27' stroke-width='2.4'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 64px 24px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.holiday-bulb {
+  position: absolute;
+  top: 12px;
+  width: 10px;
+  height: 15px;
+  border-radius: 50% 50% 48% 48% / 40% 40% 60% 60%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--bulb) 38%);
+  box-shadow: 0 0 10px 3px var(--bulb), 0 0 22px 6px color-mix(in srgb, var(--bulb) 45%, transparent);
+  animation: holidayTwinkle 2.4s ease-in-out infinite;
+}
+
+.holiday-bulb::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 2px;
+  width: 6px;
+  height: 5px;
+  border-radius: 2px;
+  background: #2d4a38;
+}
+
+@keyframes holidayTwinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.1); }
+  45% { opacity: 0.45; filter: brightness(0.7); }
+  60% { opacity: 1; filter: brightness(1.25); }
+}
+
+.holiday-snowbank {
+  height: clamp(48px, 9vh, 110px);
+  background:
+    radial-gradient(ellipse 22% 75% at 8% 100%, rgba(255, 255, 255, 0.92) 0 60%, transparent 61%),
+    radial-gradient(ellipse 26% 90% at 34% 100%, rgba(240, 248, 255, 0.88) 0 60%, transparent 61%),
+    radial-gradient(ellipse 24% 70% at 62% 100%, rgba(255, 255, 255, 0.9) 0 60%, transparent 61%),
+    radial-gradient(ellipse 25% 85% at 90% 100%, rgba(236, 246, 255, 0.9) 0 60%, transparent 61%);
+  opacity: 0.16;
+  filter: blur(1px);
+}
+
+/* Candy-cane striped accent for festive badges. */
+.holiday-candy-stripe {
+  background-image: repeating-linear-gradient(135deg, #ff3b55 0 10px, #fff4f5 10px 20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-flake,
+  .holiday-bulb {
+    animation: none !important;
+  }
+  .holiday-flake {
+    display: none;
   }
 }
