@@ -418,6 +418,14 @@ export default function Visualizer() {
   const snowmenRef = useRef<number[]>([]);
   // How tall each stack of presents is (0 = half size, 1 = full size with bow), eased slowly.
   const presentsRef = useRef<number[]>([]);
+  // Running quiet/loud range of the song, so the snowmen and presents are sized against each
+  // other instead of all maxing out together on loud songs.
+  const rowGainRef = useRef({ lo: 0.2, hi: 0.6 });
+  // Each snowman's hat (or each stack's bow): whether it is on, how far it has landed (0-1) and
+  // how long it has been on, so it lands once and stays put instead of flickering.
+  const toppersRef = useRef<{ on: boolean; v: number; held: number }[]>([]);
+  // The second and third present of each stack: on/off, how far it has landed, how long it's been on.
+  const layersRef = useRef<{ on: boolean; v: number; held: number }[][]>([]);
   const snowFlakesRef = useRef<{ x: number; y: number; vx: number; vy: number; r: number; life: number; phase: number }[]>([]);
   const prevLevelsRef = useRef<number[]>([]);
   const burstCooldownRef = useRef<number[]>([]);
@@ -536,6 +544,51 @@ export default function Visualizer() {
           }
         }
         return levels;
+      };
+
+      // Levels for the snowmen and presents: the bass and mid range (bass in the middle of the
+      // row), measured against the song's own running quiet/loud range so the row always has
+      // taller and shorter ones. When the song gets quiet the range follows slowly, so everyone
+      // shrinks for a while first.
+      const getRowLevels = (count: number) => {
+        const bins = dataArrayRef.current!.length;
+        const vals: number[] = [];
+        let total = 0;
+        for (let i = 0; i < count; i++) {
+          const d = Math.abs(i - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
+          const idx = Math.min(bins - 1, 1 + Math.round(Math.pow(d, 1.3) * bins * 0.55));
+          vals.push((dataArrayRef.current![idx] || 0) / 255);
+          total += vals[i];
+        }
+        if (total / count < 0.01) {
+          // No sound yet: a gentle idle swell so the row isn't frozen.
+          return vals.map((_, i) => 0.25 + 0.15 * Math.sin(canvasTRef.current * 0.8 + i * 0.6));
+        }
+        const g = rowGainRef.current;
+        const top = Math.max(...vals);
+        const bottom = Math.min(...vals);
+        g.hi = top > g.hi ? g.hi + (top - g.hi) * 0.15 : g.hi - 0.06 * 0.016;
+        g.lo = bottom < g.lo ? g.lo + (bottom - g.lo) * 0.15 : g.lo + 0.06 * 0.016;
+        if (g.hi - g.lo < 0.3) g.lo = g.hi - 0.3;
+        return vals.map((v) => Math.max(0, Math.min(1, (v - g.lo) / (g.hi - g.lo))));
+      };
+
+      // Hats and bows: land when a figure is clearly at a peak, stay at least 1.5 s, and only
+      // come off once it has shrunk well back. Returns how far each has landed (0-1), eased.
+      const getToppers = (sizes: number[]) => {
+        if (toppersRef.current.length !== sizes.length) {
+          toppersRef.current = sizes.map(() => ({ on: false, v: 0, held: 0 }));
+        }
+        return sizes.map((s, i) => {
+          const st = toppersRef.current[i];
+          if (!st.on && s > 0.9) { st.on = true; st.held = 0; }
+          else if (st.on) {
+            st.held += 0.016;
+            if (st.held > 1.5 && s < 0.6) st.on = false;
+          }
+          st.v = st.on ? Math.min(1, st.v + 1.6 * 0.016) : Math.max(0, st.v - 1.0 * 0.016);
+          return 1 - (1 - st.v) * (1 - st.v);
+        });
       };
 
       ctx.clearRect(0, 0, w, h);
@@ -881,21 +934,7 @@ export default function Visualizer() {
         const r1 = Math.min(ch * 0.2, 32);
         const count = Math.max(5, Math.min(16, Math.floor(cw / (r1 * 3.1))));
         const spacing = cw / count;
-        // Each snowman listens to the bass and mid range (where songs have their energy), bass in
-        // the middle of the row, so the outer snowmen get built too, not just the centre ones.
-        const bins = dataArrayRef.current!.length;
-        const raw: number[] = [];
-        let total = 0;
-        for (let i = 0; i < count; i++) {
-          const d = Math.abs(i - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
-          const idx = Math.min(bins - 1, 1 + Math.round(Math.pow(d, 1.4) * bins * 0.4));
-          raw.push((dataArrayRef.current![idx] || 0) / 255);
-          total += raw[i];
-        }
-        if (total / count < 0.01) {
-          // No sound yet: a gentle idle swell so the row isn't frozen.
-          for (let i = 0; i < count; i++) raw[i] = 0.18 + 0.12 * Math.sin(t * 0.8 + i * 0.6);
-        }
+        const raw = getRowLevels(count);
         if (snowmenRef.current.length !== count) snowmenRef.current = new Array(count).fill(0);
         const built = snowmenRef.current;
         const dt = 0.016;
@@ -941,10 +980,11 @@ export default function Visualizer() {
         const SCARVES = ['#d6283f', '#1f9d57', '#2f7de1', '#8e44ad', '#f2a516', '#ff5c9a', '#14a3a0'];
         const COAL = '#1b1f27';
 
+        const hats = getToppers(built);
         for (let i = 0; i < count; i++) {
           // Grow at a steady pace, shrink back more slowly.
-          const target = Math.min(1, Math.pow(raw[i], 0.7) * 1.3);
-          const step = target > built[i] ? 1.2 * dt : 0.5 * dt;
+          const target = raw[i];
+          const step = target > built[i] ? 0.9 * dt : 0.45 * dt;
           built[i] += Math.max(-step, Math.min(step, target - built[i]));
           const b = built[i];
 
@@ -971,8 +1011,8 @@ export default function Visualizer() {
 
           const x = spacing * (i + 0.5);
           // Half size when quiet, full size when loud; the hat only at the peaks.
-          const size = 0.5 + 0.5 * stage(b, 0, 0.85);
-          const hat = stage(b, 0.8, 0.95);
+          const size = 0.5 + 0.5 * stage(b, 0, 1);
+          const hat = hats[i];
           // The shimmy: body sways side to side from its base with a little hip shift, the head
           // tilts the other way and the arms pump in turn. Gentle when quiet, bigger when loud.
           const groove = 0.25 + 0.75 * b;
@@ -1114,7 +1154,8 @@ export default function Visualizer() {
 
           // The hat drops on when the music peaks.
           if (hat > 0.02) {
-            const top = y3 - rh * 0.72 - (1 - hat) * ch * 0.18;
+            // Drops on from above; when it comes off it just fades where it sits.
+            const top = y3 - rh * 0.72 - (toppersRef.current[i]?.on ? (1 - hat) * ch * 0.18 : 0);
             ctx.globalAlpha = hat;
             if (hatStyle === 0) {
               // Top hat with a band in the scarf's colour.
@@ -1171,18 +1212,7 @@ export default function Visualizer() {
         const w0 = Math.min(ch * 0.33, 56);
         const count = Math.max(4, Math.min(14, Math.floor(cw / (w0 * 1.45))));
         const spacing = cw / count;
-        const bins = dataArrayRef.current!.length;
-        const raw: number[] = [];
-        let total = 0;
-        for (let i = 0; i < count; i++) {
-          const d = Math.abs(i - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
-          const idx = Math.min(bins - 1, 1 + Math.round(Math.pow(d, 1.4) * bins * 0.4));
-          raw.push((dataArrayRef.current![idx] || 0) / 255);
-          total += raw[i];
-        }
-        if (total / count < 0.01) {
-          for (let i = 0; i < count; i++) raw[i] = 0.18 + 0.12 * Math.sin(t * 0.8 + i * 0.6);
-        }
+        const raw = getRowLevels(count);
         if (presentsRef.current.length !== count) presentsRef.current = new Array(count).fill(0);
         const heights = presentsRef.current;
         const dt = 0.016;
@@ -1294,14 +1324,33 @@ export default function Visualizer() {
           ctx.fill();
         };
 
+        const bows = getToppers(heights);
         for (let i = 0; i < count; i++) {
           // Grow at a steady pace, shrink back more slowly.
-          const target = Math.min(1, Math.pow(raw[i], 0.7) * 1.3);
-          const step = target > heights[i] ? 1.2 * dt : 0.5 * dt;
+          const target = raw[i];
+          const step = target > heights[i] ? 0.9 * dt : 0.45 * dt;
           heights[i] += Math.max(-step, Math.min(step, target - heights[i]));
           const b = heights[i];
-          const size = 0.5 + 0.5 * ease(b, 0, 0.85);
-          const bow = ease(b, 0.8, 0.95);
+          // The stack builds present by present: one when quiet, a second as the music lifts, a
+          // third when it's loud. Each settles in gently and stays at least 2 s, and the upper
+          // present always leaves before the one under it.
+          const size = 0.85 + 0.15 * ease(b, 0, 1);
+          if (layersRef.current.length !== count) {
+            layersRef.current = Array.from({ length: count }, () => [0, 1].map(() => ({ on: false, v: 0, held: 0 })));
+          }
+          const [second, third] = layersRef.current[i];
+          if (!second.on && b > 0.33) { second.on = true; second.held = 0; }
+          else if (second.on && !third.on && third.v === 0 && second.held > 2 && b < 0.15) second.on = false;
+          if (!third.on && b > 0.66 && second.v > 0.9) { third.on = true; third.held = 0; }
+          else if (third.on && third.held > 2 && b < 0.4) third.on = false;
+          for (const layer of [second, third]) {
+            if (layer.on) layer.held += dt;
+            layer.v = layer.on ? Math.min(1, layer.v + 1.4 * dt) : Math.max(0, layer.v - 1.0 * dt);
+          }
+          const landed = [1, second.v, third.v];
+          const arriving = [true, second.on, third.on];
+          // The bow only goes on a finished three-present stack.
+          const bow = Math.min(bows[i], third.v);
 
           const rnd = (k: number) => {
             const v = Math.sin((i + 1) * 15.731 + k * 61.917) * 43758.5453;
@@ -1325,6 +1374,7 @@ export default function Visualizer() {
           let bw = baseW;
           let lastRibbon = RIBBONS[0];
           for (let k = 0; k < 3; k++) {
+            if (landed[k] <= 0.01) break;
             const wrapIdx = (i * 3 + k * 5 + Math.floor(rnd(2 + k) * 2)) % WRAPS.length;
             const wrap = WRAPS[wrapIdx];
             let ribbon = RIBBONS[Math.floor(rnd(5 + k) * RIBBONS.length)];
@@ -1335,7 +1385,17 @@ export default function Visualizer() {
             // Each present sits a little off-centre and askew, like a real pile.
             ctx.rotate(wob * (1 + k * 0.8) + (rnd(14 + k) - 0.5) * 0.08);
             ctx.translate((rnd(17 + k) - 0.5) * bw * 0.12, 0);
-            drawPresent(bw, bh, wrap, ribbon, pattern);
+            if (landed[k] < 1) {
+              // Arriving: settles in from above, fading in as it comes down. Leaving: fades out in place.
+              const fall = 1 - (1 - landed[k]) * (1 - landed[k]);
+              ctx.save();
+              if (arriving[k]) ctx.translate(0, -(1 - fall) * ch * 0.25);
+              ctx.globalAlpha = arriving[k] ? Math.min(1, landed[k] * 2.5) : landed[k];
+              drawPresent(bw, bh, wrap, ribbon, pattern);
+              ctx.restore();
+            } else {
+              drawPresent(bw, bh, wrap, ribbon, pattern);
+            }
             lastRibbon = ribbon;
             ctx.translate(0, -bh - Math.max(2.5, bh * 0.2) * 0.85);
             bw *= 0.74 + rnd(23 + k) * 0.06;
@@ -1346,7 +1406,7 @@ export default function Visualizer() {
             // bw is now the next (unused) size down, so scale up from it: about the top present's width.
             const s = bw * 1.15;
             // Sits right on the lid: the knot overlaps the top present, the loops spread over its edge.
-            drawBow(s * 0.28 - (1 - bow) * ch * 0.2, s, lastRibbon === '#ffffff' || lastRibbon === '#c0c8d6' ? '#d6283f' : lastRibbon);
+            drawBow(s * 0.28 - (toppersRef.current[i]?.on ? (1 - bow) * ch * 0.2 : 0), s, lastRibbon === '#ffffff' || lastRibbon === '#c0c8d6' ? '#d6283f' : lastRibbon);
             ctx.globalAlpha = 1;
           }
           ctx.restore();
