@@ -8,6 +8,7 @@ import { lookupPreview } from '../lib/itunes';
 import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type, Flame, PartyPopper, Sparkles, TreePine, Snowflake, Gift } from 'lucide-react';
 import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG } from '../lib/holiday';
 import { HolidayBackdrop, StringLights, useHoliday } from './Holiday';
+import { GiftPaper, GiftRibbons, Bow, giftStyle, Wreath, PineTreeline, SleighFlyby, GlowingStar } from './HolidayStage';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
 
 const LOBBY_MUSIC_URL = 'https://whije02.github.io/song/Nimbus.mp3';
@@ -476,6 +477,7 @@ export default function Visualizer() {
         const rows = Math.max(4, Math.floor(h / cell));
         const levels = getLevels(cols);
         const xPad = (w - cols * cell) / 2 + cell / 2;
+        const bulbs = isHolidayActive() ? ['255,59,79', '61,220,132', '255,209,102', '79,179,255', '255,138,61'] : null;
         for (let c = 0; c < cols; c++) {
           const lit = Math.round(levels[c] * rows);
           for (let r = 0; r < rows; r++) {
@@ -485,10 +487,11 @@ export default function Visualizer() {
             const isPeak = isLit && r === lit - 1;
             ctx.beginPath();
             ctx.arc(x, y, dotR, 0, Math.PI * 2);
+            const bulb = bulbs ? bulbs[c % bulbs.length] : null;
             ctx.fillStyle = isPeak
-              ? `rgba(${sceneRGB.c}, 0.95)`
+              ? (bulb ? 'rgba(255,250,230,0.98)' : `rgba(${sceneRGB.c}, 0.95)`)
               : isLit
-                ? `rgba(${sceneRGB.b}, ${(0.4 + 0.5 * (r / rows)).toFixed(2)})`
+                ? `rgba(${bulb ?? sceneRGB.b}, ${(0.4 + 0.5 * (r / rows)).toFixed(2)})`
                 : 'rgba(255,255,255,0.05)';
             ctx.fill();
           }
@@ -709,6 +712,7 @@ export default function Visualizer() {
 
       {/* Venue light rig and a low, receding dance floor add depth without competing with the content. */}
       {holiday && <HolidayBackdrop lights={false} />}
+      {holiday && <SleighFlyby burstKey={winnerCount > 0 ? `winner-${winnerCount}` : null} />}
       {holiday ? <StringLights className="z-[40]" /> : (
       <div className="fixed inset-x-[7%] top-0 z-[4] pointer-events-none h-10 flex items-start justify-around border-t-2 border-white/10">
         {Array.from({ length: 9 }).map((_, i) => {
@@ -738,14 +742,20 @@ export default function Visualizer() {
           
           <div className="w-full max-w-[900px] flex flex-col items-center animate-[fadeIn_0.6s_ease-out] z-10 mt-10">
             {/* Integrated Logo Section */}
-            <div className="relative flex flex-col items-center justify-center w-full mb-12 mt-16 sm:mt-20 animate-[logoFloat_4s_ease-in-out_infinite]">
+            <div className={`relative flex flex-col items-center justify-center w-full mt-16 sm:mt-20 animate-[logoFloat_4s_ease-in-out_infinite] ${holiday ? "mb-20" : "mb-12"}`}>
               
+              {holiday ? (
+                <Wreath className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] h-[360px] md:w-[540px] md:h-[540px]" />
+              ) : (
+              <>
               {/* Spinning Vinyl Background Element */}
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] md:w-[400px] md:h-[400px] rounded-full bg-gradient-to-br from-[var(--c-1a0826)]/80 to-[var(--c-050814)]/80 border-[2px] border-white/10 shadow-[0_0_80px_rgba(var(--c-ff4fd8-rgb),0.3)] z-0 overflow-hidden animate-[spin_8s_linear_infinite] backdrop-blur-md opacity-60">
                 <div className="absolute inset-4 rounded-full border border-white/5"></div>
                 <div className="absolute inset-10 rounded-full border border-white/5"></div>
                 <div className="absolute inset-16 rounded-full border border-white/5"></div>
               </div>
+              </>
+              )}
 
               {/* Giant Music Bingo Title */}
               <div className="relative z-20 text-center select-none pt-4">
@@ -824,7 +834,7 @@ export default function Visualizer() {
 
               {sceneIndex === 1 && (
                 <div
-                  className="absolute inset-0 overflow-hidden opacity-40"
+                  className={`absolute inset-0 overflow-hidden ${holiday ? 'opacity-80' : 'opacity-40'}`}
                   style={{ maskImage: 'radial-gradient(ellipse 62% 70% at 50% 60%, transparent 30%, black 78%)' }}
                 >
                   {Array.from({ length: 11 }).map((_, i) => {
@@ -833,11 +843,13 @@ export default function Visualizer() {
                     return (
                       <div
                         key={i}
-                        className="absolute left-1/2 bottom-[-18%] h-[118%] w-[2px] origin-bottom blur-[1px]"
+                        className={`absolute left-1/2 bottom-[-18%] h-[118%] origin-bottom ${holiday ? 'w-[9px] rounded-full' : 'w-[2px] blur-[1px]'}`}
                         style={{
                           '--laser-angle': `${angle}deg`,
-                          background: `linear-gradient(to top, rgba(${rgb}, .55), rgba(${rgb}, .06) 72%, transparent)`,
-                          boxShadow: `0 0 10px rgba(${rgb}, .35)`,
+                          background: holiday
+                            ? `repeating-linear-gradient(-35deg, rgba(255,59,85,.85) 0 9px, rgba(255,255,255,.85) 9px 18px)`
+                            : `linear-gradient(to top, rgba(${rgb}, .55), rgba(${rgb}, .06) 72%, transparent)`,
+                          boxShadow: holiday ? '0 0 14px rgba(255,90,110,.45)' : `0 0 10px rgba(${rgb}, .35)`,
                           animation: `mbLaserSweep ${3.2 + (i % 4) * .6}s ease-in-out ${-(i * .23)}s infinite`,
                         } as React.CSSProperties}
                       />
@@ -848,7 +860,19 @@ export default function Visualizer() {
 
               {sceneIndex === 2 && (
                 <div className="absolute inset-0">
-                  {sceneParticles.map((particle, i) => (
+                  {sceneParticles.map((particle, i) => holiday ? (
+                    <span
+                      key={i}
+                      className="absolute leading-none"
+                      style={{
+                        left: `${particle.left}%`, top: `${particle.top}%`,
+                        fontSize: particle.size * 3.4,
+                        color: particle.color,
+                        textShadow: `0 0 ${10 + particle.size * 2}px ${particle.color}`,
+                        animation: `mbParticleFloat ${particle.duration}s ease-in-out ${particle.delay}s infinite`,
+                      }}
+                    >{i % 3 === 0 ? '❄' : '✦'}</span>
+                  ) : (
                     <span
                       key={i}
                       className="absolute rounded-full"
@@ -872,6 +896,7 @@ export default function Visualizer() {
                 </div>
               )}
 
+              {sceneIndex === 4 && holiday && <GlowingStar color={theme.c} />}
               {sceneIndex === 4 && (
                 <div
                   className="absolute left-1/2 top-1/2 w-[150vmax] h-[150vmax] rounded-full opacity-30 mix-blend-screen"
@@ -884,6 +909,7 @@ export default function Visualizer() {
               )}
 
               <div className="absolute -inset-[20%] opacity-20" style={{ background: `linear-gradient(115deg, transparent 36%, rgba(${theme.c}, .30) 49%, transparent 62%)`, animation: 'mbPanelShimmer 9s ease-in-out infinite' }} />
+              {holiday && <PineTreeline className="opacity-80" />}
             </div>
 
             {/* Keep the room energized after Start Game while Track 1 is still waiting. */}
@@ -1064,7 +1090,7 @@ export default function Visualizer() {
                     {orbitLights.map((light) => (
                       <span
                         key={light}
-                        className="absolute left-1/2 top-1/2 rounded-full"
+                        className={`absolute left-1/2 top-1/2 ${holiday ? 'leading-none text-center' : 'rounded-full'}`}
                         style={{
                           width: light % 2 ? 8 : 11,
                           height: light % 2 ? 8 : 11,
@@ -1072,8 +1098,9 @@ export default function Visualizer() {
                           boxShadow: `0 0 20px ${light % 3 === 0 ? theme.a : light % 3 === 1 ? theme.b : theme.c}`,
                           transform: `rotate(${light * 60}deg) translateY(max(-232px, -22vh, -40vw))`,
                           transformOrigin: '0 0',
+                          ...(holiday ? { fontSize: light % 2 ? 18 : 24, width: 'auto', height: 'auto', color: light % 3 === 0 ? theme.a : light % 3 === 1 ? theme.b : theme.c, textShadow: `0 0 14px ${light % 3 === 0 ? theme.a : light % 3 === 1 ? theme.b : theme.c}`, background: 'transparent', boxShadow: 'none' } : {}),
                         }}
-                      />
+                      >{holiday ? (light % 2 ? '❄' : '✦') : null}</span>
                     ))}
                   </div>
                   <div className="absolute inset-[3%] rounded-full border border-white/10" style={{ animation: 'mbOrbitReverse 19s linear infinite' }} />
@@ -1108,13 +1135,22 @@ export default function Visualizer() {
                       transform: themeIndex === 0 ? 'rotate(0deg)' : (themeIndex === 1 ? 'scale(.99)' : (themeIndex === 2 ? 'rotate(-3deg) scale(.97)' : (themeIndex === 3 ? 'translateY(1%)' : 'scale(.99)'))),
                     }}
                   >
+                    {holiday && <GiftPaper variant={themeIndex} />}
                     {previewData?.artworkUrl && (
                       <div className="absolute inset-0 bg-cover bg-center opacity-62 grayscale-[55%] blur-[5px] mix-blend-overlay" style={{ backgroundImage: `url(${previewData.artworkUrl})` }} />
                     )}
                     <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 45%, rgba(${theme.cr}, .08), transparent 52%), linear-gradient(145deg, rgba(${theme.ar}, .14), transparent 48%, rgba(${theme.br}, .12))` }} />
                     <div className="mb-reflect-sweep absolute -top-[20%] -bottom-[20%] left-[-35%] w-[24%] bg-gradient-to-r from-transparent via-white/55 to-transparent blur-[2px] mix-blend-screen" />
+                    {holiday && <GiftRibbons variant={themeIndex} />}
                     <div className="relative z-10 text-[clamp(88px,14vh,150px)] font-black text-[var(--scene-c)] animate-[glitch_2.4s_steps(2,end)_infinite] select-none" style={{ textShadow: `0 0 52px rgba(${theme.cr}, .72), 3px 0 0 rgba(${theme.br}, .58), -3px 0 0 rgba(${theme.ar}, .58)` }}>?</div>
                   </div>
+                  {holiday && (
+                    <Bow
+                      color={giftStyle(themeIndex).ribbon}
+                      className="absolute z-20 left-1/2 w-[30%] -translate-x-1/2 drop-shadow-[0_10px_18px_rgba(0,0,0,0.55)] pointer-events-none"
+                      style={{ top: `calc(${themeIndex === 3 ? 12 : themeIndex === 4 ? 7 : 8}% - 11%)` }}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -1180,7 +1216,7 @@ export default function Visualizer() {
                     <div
                       key={i}
                       ref={el => barsRef.current[i] = el}
-                      className="flex-1 min-w-[2px] sm:min-w-[3px] rounded-t-full bg-gradient-to-b from-[var(--scene-a)] via-[var(--scene-b)] to-[var(--scene-c)] transition-[height] duration-75 ease-out h-[10%]"
+                      className={`flex-1 min-w-[2px] sm:min-w-[3px] rounded-t-full transition-[height] duration-75 ease-out h-[10%] ${holiday ? (i % 2 ? 'holiday-bar-green' : 'holiday-bar-red') : 'bg-gradient-to-b from-[var(--scene-a)] via-[var(--scene-b)] to-[var(--scene-c)]'}`}
                     ></div>
                   ))}
                 </div>

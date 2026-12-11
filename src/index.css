@@ -1252,3 +1252,88 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+/* ---------- Holiday stage extras ---------- */
+
+.holiday-wreath-light {
+  animation: holidayTwinkle 2.2s ease-in-out infinite;
+}
+
+.holiday-sleigh {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  aspect-ratio: 310 / 64;
+  transform: translateX(-140%);
+  filter: drop-shadow(0 0 6px rgba(255, 231, 163, 0.9)) drop-shadow(0 0 18px rgba(255, 209, 102, 0.55));
+}
+
+.holiday-sleigh-ambient {
+  animation: holidaySleighAmbient 75s linear 18s infinite;
+}
+
+.holiday-sleigh-once {
+  animation: holidaySleighOnce 7s ease-in-out forwards;
+}
+
+.holiday-sleigh-bob {
+  position: absolute;
+  inset: 0;
+  animation: holidaySleighBob 1.6s ease-in-out infinite;
+}
+
+/* Sparkly stardust behind the sleigh */
+.holiday-sleigh-trail {
+  position: absolute;
+  right: 92%;
+  top: 30%;
+  width: 160%;
+  height: 40%;
+  background:
+    radial-gradient(circle, rgba(255, 246, 214, 0.95) 0 1.4px, transparent 2px) 0 0 / 18px 11px,
+    radial-gradient(circle, rgba(255, 209, 102, 0.8) 0 1px, transparent 1.6px) 9px 5px / 23px 13px;
+  -webkit-mask-image: linear-gradient(to left, #000, transparent);
+  mask-image: linear-gradient(to left, #000, transparent);
+  opacity: 0.85;
+}
+
+@keyframes holidaySleighAmbient {
+  0% { transform: translateX(-140%); }
+  12% { transform: translateX(calc(100vw + 40%)); }
+  100% { transform: translateX(calc(100vw + 40%)); }
+}
+
+@keyframes holidaySleighOnce {
+  0% { transform: translateX(-140%); }
+  100% { transform: translateX(calc(100vw + 40%)); }
+}
+
+@keyframes holidaySleighBob {
+  0%, 100% { transform: translateY(-6%) rotate(-2deg); }
+  50% { transform: translateY(8%) rotate(1.5deg); }
+}
+
+.holiday-big-star {
+  animation: holidayStarPulse 4.5s ease-in-out infinite;
+}
+
+@keyframes holidayStarPulse {
+  0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(0.94) rotate(-4deg); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(4deg); }
+}
+
+.holiday-bar-red {
+  background: repeating-linear-gradient(135deg, #ff3b55 0 7px, #fff4f5 7px 14px);
+  box-shadow: 0 0 10px rgba(255, 59, 85, 0.45);
+}
+
+.holiday-bar-green {
+  background: repeating-linear-gradient(135deg, #2fbf6c 0 7px, #f3fff7 7px 14px);
+  box-shadow: 0 0 10px rgba(61, 220, 132, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-sleigh { display: none; }
+  .holiday-big-star, .holiday-wreath-light { animation: none !important; }
+}
