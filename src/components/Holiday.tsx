@@ -91,9 +91,11 @@ const BULB_COLORS = ['#ff3b4f', '#3ddc84', '#ffd166', '#4fb3ff', '#ff8a3d'];
 const BULB_SPACING = 64;
 
 /** A swaying string of twinkling holiday lights across the top of the screen. */
-export function StringLights({ className = 'z-[60]' }: { className?: string }) {
+export function StringLights({ className = 'z-[60]', inline = false }: { className?: string; inline?: boolean }) {
+  // `inline` hangs the string from the bottom edge of its parent (e.g. a divider line) instead of the top of the screen.
+  const place = inline ? 'absolute inset-x-0 top-full -translate-y-[3px] h-14' : 'fixed inset-x-0 top-0 h-20';
   return (
-    <div className={`holiday-lights fixed inset-x-0 top-0 h-20 pointer-events-none overflow-hidden ${className}`} aria-hidden="true">
+    <div className={`holiday-lights ${place} pointer-events-none overflow-hidden ${className}`} aria-hidden="true">
       {Array.from({ length: 48 }).map((_, i) => {
         const color = BULB_COLORS[i % BULB_COLORS.length];
         return (

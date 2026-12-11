@@ -228,7 +228,7 @@ function Reindeer({ x, delay }: { x: number; delay: number }) {
   );
 }
 
-function SleighArt() {
+export function SleighArt() {
   return (
     <svg viewBox="0 0 310 64" className="w-full h-full overflow-visible" fill="currentColor" stroke="currentColor">
       {/* reins */}
@@ -282,7 +282,9 @@ export function GlowingStar({ color = '#ffd166' }: { color?: string }) {
   }).join(' ');
   return (
     <div className="holiday-big-star absolute left-1/2 top-1/2 w-[46vmin] h-[46vmin] -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
-      <svg viewBox="0 0 200 200" className="w-full h-full overflow-visible" style={{ filter: `drop-shadow(0 0 30px ${color}) drop-shadow(0 0 70px ${color})` }}>
+      {/* The glow is a soft gradient behind the star rather than a blur filter, which is costly to animate. */}
+      <div className="absolute -inset-[45%] rounded-full" style={{ background: `radial-gradient(circle, color-mix(in srgb, ${color} 55%, transparent) 0%, color-mix(in srgb, ${color} 22%, transparent) 30%, transparent 62%)` }} />
+      <svg viewBox="0 0 200 200" className="relative w-full h-full overflow-visible">
         <polygon points={points} fill={color} opacity="0.32" />
         <polygon points={points} fill="none" stroke="#fff6d6" strokeWidth="2" opacity="0.55" />
       </svg>

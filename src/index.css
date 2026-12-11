@@ -1190,10 +1190,11 @@ textarea:focus-visible {
 
 /* The sagging wire is drawn once per 64px bulb spacing. */
 .holiday-lights {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24' viewBox='0 0 64 24'%3E%3Cpath d='M0 3 Q32 22 64 3' fill='none' stroke='%23163d27' stroke-width='2.4'/%3E%3C/svg%3E");
+  /* The wire's shadow is drawn into the artwork (a soft dark copy just below it) rather than a
+     drop-shadow filter, which would be redrawn whenever a bulb changes brightness. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24' viewBox='0 0 64 24'%3E%3Cpath d='M0 5 Q32 24 64 5' fill='none' stroke='%23000' stroke-opacity='0.3' stroke-width='4.5'/%3E%3Cpath d='M0 3 Q32 22 64 3' fill='none' stroke='%23163d27' stroke-width='2.4'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
   background-size: 64px 24px;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
   /* Tall enough for the bulb glow, then faded out so it never ends in a hard edge. */
   -webkit-mask-image: linear-gradient(to bottom, #000 0 55%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0 55%, transparent 100%);
@@ -1255,6 +1256,14 @@ textarea:focus-visible {
 }
 
 /* ---------- Holiday stage extras ---------- */
+
+/* While music plays, the stage drives each bulb's brightness from the beat (see holidayLights.ts). */
+.holiday-lights-live .holiday-bulb {
+  animation: none;
+  transform-origin: 50% 0;
+  will-change: opacity, transform;
+}
+
 
 /* Registered as colours so the stage can fade from one scene's backdrop to the next. */
 @property --c-04050d { syntax: '<color>'; inherits: true; initial-value: #04050d; }
@@ -1474,3 +1483,250 @@ textarea:focus-visible {
   .holiday-reindeer-leg { animation: none; }
   .holiday-big-star, .holiday-wreath-light { animation: none !important; }
 }
+
+/* ===================== Holiday win moment, frost, snow caps, shooting stars ===================== */
+
+/* Snow-globe shake of the whole stage when someone wins. */
+.holiday-globe-shake {
+  animation: holidayGlobeShake 0.95s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes holidayGlobeShake {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
+  10% { transform: translate3d(-14px, 4px, 0) rotate(-0.7deg); }
+  22% { transform: translate3d(13px, -5px, 0) rotate(0.7deg); }
+  34% { transform: translate3d(-10px, 3px, 0) rotate(-0.5deg); }
+  46% { transform: translate3d(8px, -3px, 0) rotate(0.4deg); }
+  58% { transform: translate3d(-5px, 2px, 0) rotate(-0.25deg); }
+  70% { transform: translate3d(3px, -1px, 0) rotate(0.12deg); }
+  82% { transform: translate3d(-1px, 0, 0) rotate(0); }
+}
+
+.hb-celebration {
+  animation: hbFadeOut 0.6s ease 6.85s forwards;
+}
+
+@keyframes hbFadeOut { to { opacity: 0; } }
+
+.hb-backdrop {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 34%, rgba(170, 200, 255, 0.10), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, rgba(3, 8, 18, 0.975), rgba(2, 5, 12, 0.99));
+  animation: hbBackdropIn 0.45s ease both;
+}
+
+@keyframes hbBackdropIn { from { opacity: 0; } }
+
+/* A pale silver full moon, with soft craters and a cool glow, for Santa to fly across. */
+.hb-moon {
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(circle at 30% 34%, rgba(150, 160, 178, 0.38) 0 7%, transparent 7.6%),
+    radial-gradient(circle at 62% 26%, rgba(150, 160, 178, 0.28) 0 4.5%, transparent 5%),
+    radial-gradient(circle at 56% 60%, rgba(150, 160, 178, 0.32) 0 10%, transparent 10.6%),
+    radial-gradient(circle at 34% 70%, rgba(150, 160, 178, 0.24) 0 5%, transparent 5.5%),
+    radial-gradient(circle at 76% 48%, rgba(150, 160, 178, 0.22) 0 3.5%, transparent 4%),
+    radial-gradient(ellipse 60% 45% at 44% 46%, rgba(170, 180, 196, 0.22), transparent 70%),
+    radial-gradient(circle at 40% 36%, #fbfcfe 0%, #e9edf3 45%, #ccd4df 78%, #b3bccb 100%);
+  box-shadow: inset -18px -14px 40px rgba(60, 72, 96, 0.35), 0 0 50px 14px rgba(200, 220, 255, 0.22), 0 0 140px 50px rgba(150, 185, 255, 0.12);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: hbMoonRise 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+}
+
+@keyframes hbMoonRise {
+  from { opacity: 0; transform: translate(-50%, -38%) scale(0.85); }
+  to { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Santa's shadow crosses the moon, behind the banner. */
+.hb-sleigh {
+  color: #070b14;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: hbSleighCross 5s cubic-bezier(0.45, 0.05, 0.55, 0.95) 1.1s forwards;
+}
+
+.hb-sleigh svg {
+  filter: blur(0.6px) drop-shadow(0 0 4px rgba(210, 225, 255, 0.25));
+}
+
+@keyframes hbSleighCross {
+  0% { opacity: 0; transform: translate3d(-110%, 6vh, 0) rotate(-4deg); }
+  8% { opacity: 1; }
+  50% { transform: translate3d(calc(50vw - 50%), -1vh, 0) rotate(-6deg); }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(100vw + 10%), -9vh, 0) rotate(-9deg); }
+}
+
+.hb-sparkle {
+  color: #ffe9a8;
+  opacity: 0;
+  text-shadow: 0 0 10px rgba(255, 209, 102, 0.9);
+  will-change: transform, opacity;
+  animation: hbSparkle 1.6s ease-in-out infinite;
+}
+
+@keyframes hbSparkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); }
+  50% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+}
+
+/* The ribbon unrolls from the middle, then its tails fold out. */
+.hb-band {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hbBandIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+
+@keyframes hbBandIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.hb-tail {
+  transform-box: fill-box;
+  animation: hbTailIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.65s both;
+}
+
+.hb-tail-left { transform-origin: 100% 50%; }
+.hb-tail-right { transform-origin: 0% 50%; }
+
+@keyframes hbTailIn {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+.hb-holly {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  animation: hbPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 1.15s both;
+}
+
+@keyframes hbPop {
+  from { opacity: 0; transform: scale(0.2) rotate(-20deg); }
+}
+
+/* Each gold letter drops onto the ribbon with a bounce, then gently bobs. */
+.hb-letter {
+  position: relative;
+  display: inline-block;
+  font-weight: 900;
+  font-size: clamp(64px, 15.5vw, 230px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #ffe08a;
+  text-shadow: 0 0.03em 0 #e0a92e, 0 0.055em 0 #b07a12, 0 0.08em 0 #6e0a1a, 0 0.16em 0.22em rgba(0, 0, 0, 0.55);
+  will-change: transform, opacity;
+  animation:
+    hbLetterDrop 0.8s cubic-bezier(0.34, 1.4, 0.64, 1) calc(0.55s + var(--i) * 0.1s) both,
+    hbLetterBob 2.6s ease-in-out calc(1.9s + var(--i) * 0.14s) infinite;
+}
+
+/* A white glint that sweeps across the gold, letter by letter. */
+.hb-letter::after {
+  content: attr(data-letter);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.95) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 160% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: hbGlint 1.1s ease-in-out calc(1.7s + var(--i) * 0.09s) 2;
+}
+
+@keyframes hbLetterDrop {
+  0% { opacity: 0; transform: translateY(-140%) rotate(-14deg) scale(0.6); }
+  55% { opacity: 1; transform: translateY(8%) rotate(3deg) scale(1.06); }
+  78% { transform: translateY(-4%) rotate(-1deg) scale(0.99); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+
+@keyframes hbLetterBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3%); }
+}
+
+@keyframes hbGlint {
+  from { background-position: 160% 0; }
+  to { background-position: -60% 0; }
+}
+
+.hb-winner {
+  animation: hbRiseIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1.5s both;
+}
+
+@keyframes hbRiseIn {
+  from { opacity: 0; transform: translateY(30px); }
+}
+
+/* Frost: each corner is revealed by a mask whose radius grows with the song's last seconds. */
+@property --frost-r { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+
+.hb-frost {
+  -webkit-mask-image: radial-gradient(circle farthest-side at 0 0, #000 calc(var(--frost-r) - 22%), transparent var(--frost-r));
+  mask-image: radial-gradient(circle farthest-side at 0 0, #000 calc(var(--frost-r) - 22%), transparent var(--frost-r));
+  transition: --frost-r 1.05s linear;
+}
+
+.hb-frost-art {
+  will-change: transform;
+}
+
+/* Soft snow resting along the top edge of a panel. */
+.hb-snowcap {
+  height: 22px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='22' viewBox='0 0 170 22'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23d4e3f2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 13 C10 7 22 6 32 10 C42 3 62 2 72 9 C82 5 96 6 104 11 C116 4 138 3 150 10 C158 7 165 9 170 13 L170 16 C160 18 152 17 146 21 C142 17 130 17 120 16 C100 18 84 17 70 16 C58 20 54 17 50 16 C36 18 20 17 0 16 Z' fill='url(%23g)'/%3E%3C/svg%3E") repeat-x 0 0 / 170px 22px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='22' viewBox='0 0 260 22'%3E%3Cpath d='M0 14 C30 8 50 9 70 12 C100 6 140 7 170 12 C200 9 230 9 260 14 L260 16 L0 16 Z' fill='%23eef5fc'/%3E%3C/svg%3E") repeat-x 37px 0 / 260px 22px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+/* Shooting star: a bright head with a fading tail, visible for a moment in each long cycle. */
+.hb-shooting-star {
+  width: 250px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to left, #fff, rgba(255, 240, 200, 0.75) 25%, rgba(255, 233, 176, 0.25) 60%, transparent);
+  box-shadow: 0 0 6px rgba(255, 244, 214, 0.45);
+  opacity: 0;
+  transform: rotate(var(--angle)) translateX(0);
+  will-change: transform, opacity;
+  animation-name: hbShootingStar;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.hb-shooting-star::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: #fff;
+  box-shadow: 0 0 12px 5px rgba(255, 244, 214, 0.95), 0 0 26px 8px rgba(190, 215, 255, 0.4);
+}
+
+@keyframes hbShootingStar {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateX(0); }
+  1% { opacity: 1; }
+  6% { opacity: 0; transform: rotate(var(--angle)) translateX(55vw); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateX(55vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-globe-shake, .hb-sleigh, .hb-sparkle, .hb-shooting-star { animation: none !important; }
+  .hb-sleigh, .hb-shooting-star { display: none; }
+  .hb-letter, .hb-band, .hb-tail, .hb-holly, .hb-winner, .hb-moon { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  .hb-letter::after { animation: none; }
+  .hb-frost { transition: none; }
+}
+

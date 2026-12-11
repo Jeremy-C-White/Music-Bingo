@@ -9,6 +9,8 @@ import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type
 import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG, getWaveMode, getHolidayBarClass, hasSnowBurst, AURORA_RGB, getHolidaySceneBackdrop } from '../lib/holiday';
 import { HolidayBackdrop, StringLights, Snowfall, FOREGROUND_FLAKES, useHoliday } from './Holiday';
 import { GiftPaper, GiftRibbons, Bow, giftStyle, Wreath, PineTreeline, SleighFlyby, GlowingStar } from './HolidayStage';
+import { HolidayBingoCelebration, fireHolidayBingoConfetti, FrostCorners, SnowCap, ShootingStars } from './HolidayExtras';
+import { updateHolidayLights } from '../lib/holidayLights';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
 
 const LOBBY_MUSIC_URL = 'https://whije02.github.io/song/Nimbus.mp3';
@@ -98,6 +100,8 @@ export default function Visualizer() {
   const [clockNow, setClockNow] = useState(Date.now());
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [songRemaining, setSongRemaining] = useState(0);
+  // Holiday frost: 0 (none) to 1 (full), grows over a song's last 10 seconds, clears on the next song.
+  const [frostLevel, setFrostLevel] = useState(0);
   const [songProgressAnimation, setSongProgressAnimation] = useState({
     key: 'idle',
     initialProgress: 0,
@@ -425,6 +429,7 @@ export default function Visualizer() {
     if (!analyserRef.current || !dataArrayRef.current) return;
     
     analyserRef.current.getByteFrequencyData(dataArrayRef.current);
+    if (isHolidayActive()) updateHolidayLights(dataArrayRef.current);
     
     // No per-frame CSS variables here: the stage pins its own --bass-* values, so writing them
     // on <body> changed nothing on screen but made the browser restyle the whole page every frame.
@@ -783,12 +788,20 @@ export default function Visualizer() {
     'If it\u2019s on your board, don\u2019t sleep — mark it now.',
   ];
 
+  useEffect(() => { setFrostLevel(0); }, [gameState?.nowPlaying, gameState?.sessionId]);
+  useEffect(() => {
+    if (songRemaining > 10) setFrostLevel(0);
+    else if (songRemaining > 0) setFrostLevel(Math.min(1, (11 - songRemaining) / 10));
+    // At 0 the song has finished: the frost stays until the next song starts.
+  }, [songRemaining]);
+
   const theme = themes[themeIndex] || themes[0];
   const sceneNames = holiday ? HOLIDAY_SCENE_NAMES : CLASSIC_SCENE_NAMES;
   const sceneName = sceneNames[sceneIndex] || sceneNames[0];
 
   useEffect(() => {
     if (!encouragement?.isClaim || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (holiday && encouragement.isWinner) return fireHolidayBingoConfetti();
 
     const colors = [theme.a, theme.b, theme.c, '#ffffff'];
     const confettiShapes = holiday ? { shapes: ['star', 'circle'] as confetti.Shape[] } : {};
@@ -828,7 +841,7 @@ export default function Visualizer() {
 
   return (
     <div
-      className="music-bingo-stage w-screen h-screen overflow-hidden bg-[var(--c-04050d)] text-[#f7f8ff] font-sans relative selection:bg-[var(--c-ff4fd8)]"
+      className={`music-bingo-stage ${holiday && encouragement?.isWinner ? 'holiday-globe-shake' : ''} w-screen h-screen overflow-hidden bg-[var(--c-04050d)] text-[#f7f8ff] font-sans relative selection:bg-[var(--c-ff4fd8)]`}
       style={{
         '--scene-a': theme.a,
         '--scene-b': theme.b,
@@ -928,8 +941,11 @@ export default function Visualizer() {
       {holiday && <HolidayBackdrop lights={false} snow={!gameState?.started} />}
       {/* Snow in front of the game panel, whose frosted glass blurs away the background snow. */}
       {holiday && gameState?.started && <Snowfall className="z-[12]" flakes={FOREGROUND_FLAKES} />}
-      {holiday && <SleighFlyby burstKey={winnerCount > 0 ? `winner-${winnerCount}` : null} />}
-      {holiday ? <StringLights className="z-[40]" /> : (
+      {holiday && gameState?.started && sceneIndex === 4 && <ShootingStars />}
+      {holiday && <SleighFlyby />}
+      {/* During a game the lights hang from the header's divider line instead (below), where the
+          snow resting on the panel's top edge can't hide them. */}
+      {holiday ? (!gameState?.started && <StringLights className="z-[40]" />) : (
       <div className="fixed inset-x-[7%] top-0 z-[4] pointer-events-none h-10 flex items-start justify-around border-t-2 border-white/10">
         {Array.from({ length: 9 }).map((_, i) => {
           const color = i % 3 === 0 ? theme.a : i % 3 === 1 ? theme.b : theme.c;
@@ -1018,7 +1034,9 @@ export default function Visualizer() {
         <div className="absolute inset-0 z-10 p-2 sm:p-4 lg:p-6 transition-all">
           {/* Slightly more solid instead of a live backdrop blur: everything that moves behind a
               blurred panel makes the browser re-blur most of the screen every frame. */}
-          <div className="h-full min-h-0 bg-[var(--c-0e1226)]/80 border border-white/10 rounded-3xl lg:rounded-[36px] p-[clamp(12px,2vw,28px)] flex flex-col shadow-2xl relative overflow-hidden">
+          {holiday && <SnowCap className="z-30 left-10 right-10 sm:left-16 sm:right-16 top-2 sm:top-4 lg:top-6 -translate-y-[55%]" />}
+          <div className="h-full min-h-0 bg-[var(--c-0e1226)]/80 border border-white/10 rounded-3xl lg:rounded-[36px] p-[clamp(12px,2vw,28px)] flex flex-col shadow-2xl relative overflow-hidden isolate">
+            {holiday && <FrostCorners level={frostLevel} />}
 
             {/* Per-track scene personalities. The scene changes every track and the palette every five tracks. */}
             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
@@ -1287,6 +1305,7 @@ export default function Visualizer() {
                   )}
                 </div>
               </div>
+              {holiday && <StringLights inline className="z-10" />}
             </header>
 
             {/* Main stage content */}
@@ -1430,6 +1449,7 @@ export default function Visualizer() {
 
             {/* Compact visualizer and countdown zone */}
             <div className="relative z-20 flex-none rounded-2xl lg:rounded-3xl border border-white/10 bg-black/25 px-3 sm:px-5 pt-2 sm:pt-3 pb-3 sm:pb-4">
+              {holiday && <SnowCap className="z-30 left-6 right-6 top-0 -translate-y-[60%] !h-[16px] !bg-[length:128px_16px,195px_16px]" />}
               <div className="relative w-full h-[clamp(64px,12vh,132px)] mb-2 sm:mb-3 overflow-hidden">
                 {/* Sweeping glow over the bars (classic only; it distracted from the holiday visualizers). */}
                 {!holiday && (
@@ -1484,8 +1504,13 @@ export default function Visualizer() {
         </div>
       )}
 
+      {/* Holiday Edition: the big ribbon-wrapped BINGO moment for a verified winner. */}
+      {encouragement?.isWinner && holiday && (
+        <HolidayBingoCelebration winnerName={latestWinnerName} />
+      )}
+
       {/* Encouragement Banner / Milestone Flash */}
-      {encouragement && (
+      {encouragement && !(encouragement.isWinner && holiday) && (
         <div className="absolute inset-0 z-[100] flex items-center justify-center pointer-events-none p-4 md:p-8 animate-[popIn2_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
           {/* Opaque dark overlay with strong backdrop blur so background text/album art never leaks through */}
           <div className="absolute inset-0 bg-[var(--c-030612)]/92 backdrop-blur-2xl transition-all"></div>
