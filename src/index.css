@@ -1192,7 +1192,7 @@ textarea:focus-visible {
 .holiday-lights {
   /* The wire's shadow is drawn into the artwork (a soft dark copy just below it) rather than a
      drop-shadow filter, which would be redrawn whenever a bulb changes brightness. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24' viewBox='0 0 64 24'%3E%3Cpath d='M0 5 Q32 24 64 5' fill='none' stroke='%23000' stroke-opacity='0.3' stroke-width='4.5'/%3E%3Cpath d='M0 3 Q32 22 64 3' fill='none' stroke='%23163d27' stroke-width='2.4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24' viewBox='0 0 64 24' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q32 24 64 5' fill='none' stroke='%23000' stroke-opacity='0.3' stroke-width='4.5'/%3E%3Cpath d='M0 3 Q32 22 64 3' fill='none' stroke='%23163d27' stroke-width='2.4'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
   background-size: 64px 24px;
   /* Tall enough for the bulb glow, then faded out so it never ends in a hard edge. */
@@ -1208,7 +1208,8 @@ textarea:focus-visible {
   border-radius: 50% 50% 48% 48% / 40% 40% 60% 60%;
   background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--bulb) 38%);
   box-shadow: 0 0 10px 3px var(--bulb), 0 0 22px 6px color-mix(in srgb, var(--bulb) 45%, transparent);
-  animation: holidayTwinkle 2.4s ease-in-out infinite;
+  animation: holidayBulbTwinkle 6s ease-in-out infinite;
+  will-change: opacity;
 }
 
 .holiday-bulb::before {
@@ -1220,6 +1221,12 @@ textarea:focus-visible {
   height: 5px;
   border-radius: 2px;
   background: #2d4a38;
+}
+
+/* The string lights: a slow, gentle breathe. Opacity only, so it costs nothing to draw. */
+@keyframes holidayBulbTwinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 /* Opacity only: the browser can fade these without redrawing anything. */
@@ -1256,13 +1263,6 @@ textarea:focus-visible {
 }
 
 /* ---------- Holiday stage extras ---------- */
-
-/* While music plays, the stage drives each bulb's brightness from the beat (see holidayLights.ts). */
-.holiday-lights-live .holiday-bulb {
-  animation: none;
-  transform-origin: 50% 0;
-  will-change: opacity, transform;
-}
 
 
 /* Registered as colours so the stage can fade from one scene's backdrop to the next. */

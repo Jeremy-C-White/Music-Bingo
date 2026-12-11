@@ -10,7 +10,6 @@ import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_N
 import { HolidayBackdrop, StringLights, Snowfall, FOREGROUND_FLAKES, useHoliday } from './Holiday';
 import { GiftPaper, GiftRibbons, Bow, giftStyle, Wreath, PineTreeline, SleighFlyby, GlowingStar } from './HolidayStage';
 import { HolidayBingoCelebration, fireHolidayBingoConfetti, FrostCorners, SnowCap, ShootingStars } from './HolidayExtras';
-import { updateHolidayLights } from '../lib/holidayLights';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
 
 const LOBBY_MUSIC_URL = 'https://whije02.github.io/song/Nimbus.mp3';
@@ -429,7 +428,6 @@ export default function Visualizer() {
     if (!analyserRef.current || !dataArrayRef.current) return;
     
     analyserRef.current.getByteFrequencyData(dataArrayRef.current);
-    if (isHolidayActive()) updateHolidayLights(dataArrayRef.current);
     
     // No per-frame CSS variables here: the stage pins its own --bass-* values, so writing them
     // on <body> changed nothing on screen but made the browser restyle the whole page every frame.

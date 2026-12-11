@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { subscribeToGameState } from '../lib/store';
 import { getDevHolidayOverride } from '../lib/holiday';
 
@@ -88,28 +88,55 @@ export function Snowfall({ className = 'z-[5]', flakes = FLAKES }: { className?:
 }
 
 const BULB_COLORS = ['#ff3b4f', '#3ddc84', '#ffd166', '#4fb3ff', '#ff8a3d'];
+/** Roughly how far apart the bulbs hang; the real gap is stretched so whole swags fill the space. */
 const BULB_SPACING = 64;
 
-/** A swaying string of twinkling holiday lights across the top of the screen. */
+/**
+ * A string of softly twinkling holiday lights across the top of the screen (or, with `inline`,
+ * hanging from the bottom edge of its parent, e.g. a divider line).
+ *
+ * The string is measured and split into a whole number of equal swags, so it always ends neatly
+ * at both edges: no half swag or half bulb cut off at the end, at any screen width.
+ */
 export function StringLights({ className = 'z-[60]', inline = false }: { className?: string; inline?: boolean }) {
-  // `inline` hangs the string from the bottom edge of its parent (e.g. a divider line) instead of the top of the screen.
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const count = width > 0 ? Math.max(3, Math.round(width / BULB_SPACING)) : 0;
+  const spacing = count > 0 ? width / count : BULB_SPACING;
   const place = inline ? 'absolute inset-x-0 top-full -translate-y-[3px] h-14' : 'fixed inset-x-0 top-0 h-20';
+
   return (
-    <div className={`holiday-lights ${place} pointer-events-none overflow-hidden ${className}`} aria-hidden="true">
-      {Array.from({ length: 48 }).map((_, i) => {
-        const color = BULB_COLORS[i % BULB_COLORS.length];
-        return (
-          <span
-            key={i}
-            className="holiday-bulb"
-            style={{
-              left: `${i * BULB_SPACING + BULB_SPACING / 2 - 5}px`,
-              '--bulb': color,
-              animationDelay: `${(i % 5) * 0.35 + (i % 3) * 0.2}s`,
-            } as React.CSSProperties}
-          />
-        );
-      })}
+    <div
+      ref={ref}
+      className={`holiday-lights ${place} pointer-events-none overflow-hidden ${className}`}
+      style={{ backgroundSize: `${spacing}px 24px` }}
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <span
+          key={i}
+          className="holiday-bulb"
+          style={{
+            left: `${i * spacing + spacing / 2 - 5}px`,
+            '--bulb': BULB_COLORS[i % BULB_COLORS.length],
+            // Each bulb has its own slow rhythm (5 to 8 seconds) and starting point, so the
+            // string twinkles gently at random instead of pulsing together or in a wave.
+            animationDuration: `${5 + ((i * 7) % 7) * 0.5}s`,
+            animationDelay: `${-((i * 2.3) % 8).toFixed(2)}s`,
+          } as React.CSSProperties}
+        />
+      ))}
     </div>
   );
 }
