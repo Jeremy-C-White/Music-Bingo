@@ -431,12 +431,17 @@ export default function Visualizer() {
   const burstCooldownRef = useRef<number[]>([]);
   // Jingle bells: sparkles that pop off a bell when it rings on a loud peak.
   const bellSparklesRef = useRef<{ x: number; y: number; life: number; size: number }[]>([]);
-  const bellPrevRef = useRef<number[]>([]);
   // Each bell keeps its own swing phase and an eased swing size, so a change in loudness
   // changes how far a bell swings gradually, never with a sudden lurch.
   const bellPhaseRef = useRef<number[]>([]);
   const bellAmpRef = useRef<number[]>([]);
   const bellLastTimeRef = useRef(0);
+  // Each bell's extra swing from being rung (angle and speed, a real pendulum), how brightly it is
+  // ringing (1 = just struck) and when it may be rung again.
+  const bellSwingRef = useRef<{ a: number; v: number; ring: number; rest: number }[]>([]);
+  // The beat finder for the bells: last frame's levels, the running average change, the time
+  // until the next beat may count, and whose turn it is along the row.
+  const bellBeatRef = useRef<{ prev: number[]; avg: number; wait: number; next: number }>({ prev: [], avg: 0, wait: 0, next: 0 });
 
   const draw = () => {
     requestAnimationFrame(draw);
@@ -659,7 +664,7 @@ export default function Visualizer() {
         ctx.save();
         ctx.setTransform(w / cw, 0, 0, h / ch, 0, 0);
         const count = Math.max(8, Math.min(16, Math.floor(cw / 58)));
-        const levels = getLevels(count);
+        const levels = getRowLevels(count);
         const H = Math.min(ch * 0.58, 42);
         const bw = H * 0.95;
         const sparkles = bellSparklesRef.current;
@@ -667,19 +672,83 @@ export default function Visualizer() {
         const nowMs = performance.now();
         const dt = Math.min(0.05, (nowMs - (bellLastTimeRef.current || nowMs)) / 1000);
         bellLastTimeRef.current = nowMs;
+        // Each bell sways gently with its part of the music. On a beat, a couple of bells get a
+        // push and swing over like real bells (a pendulum, so never faster than a bell can swing),
+        // ring with a soft glow and a sparkle, then rest at least 1.5 s before they can ring again.
+        if (bellSwingRef.current.length !== count) {
+          bellSwingRef.current = Array.from({ length: count }, () => ({ a: 0, v: 0, ring: 0, rest: 0 }));
+        }
+        const swings = bellSwingRef.current;
+        const beat = bellBeatRef.current;
+        // A beat is a sudden jump across the low and middle sounds (songs keep their bass near
+        // the top all the time, so the bass level alone never shows the beat).
+        const fft = dataArrayRef.current!;
+        let jump = 0;
+        if (beat.prev.length) {
+          for (let i = 1; i <= 20; i++) jump += Math.max(0, (fft[i] || 0) - (beat.prev[i] || 0));
+          jump /= 20 * 255;
+        }
+        beat.prev = Array.from(fft.slice(0, 21));
+        beat.wait = Math.max(0, beat.wait - dt);
+        let ringNow: number[] = [];
+        if (beat.wait === 0 && jump > Math.max(0.012, beat.avg * 3)) {
+          beat.wait = 0.45;
+          // One bell per beat (two on a strong one): a rested bell, taking turns along the row and
+          // favouring the louder ones.
+          const ready = levels
+            .map((l, i) => ({ i, score: l * 0.5 + (((i - beat.next + count) % count) < 3 ? 1 : 0) + Math.random() * 0.3 }))
+            .filter((c) => swings[c.i].rest === 0)
+            .sort((x, y) => y.score - x.score);
+          ringNow = ready.slice(0, jump > 0.035 ? 2 : 1).map((c) => c.i);
+          beat.next = (beat.next + 2 + Math.floor(Math.random() * 3)) % count;
+        }
+        beat.avg += (jump - beat.avg) * Math.min(1, dt * 2);
         for (let b = 0; b < count; b++) {
           const lvl = Math.min(1, levels[b] * 1.1);
           // Keep a swinging bell's full width inside the area at both ends.
           const pad = bw * 0.75;
           const px = pad + ((cw - pad * 2) / count) * (b + 0.5);
           const py = Math.max(4, ch * 0.06);
-          // A slow, steady sway (about 2 to 2.6 seconds per swing), a little quicker when loud.
+          // A slow, steady sway (about 2 to 2.6 seconds per swing), a little wider when loud.
           const phase = (bellPhaseRef.current[b] ?? b * 0.7) + dt * (2.4 + lvl * 0.8);
           bellPhaseRef.current[b] = phase;
-          const amp = (bellAmpRef.current[b] ?? 0.1) + ((0.08 + lvl * 0.26) - (bellAmpRef.current[b] ?? 0.1)) * 0.05;
+          const amp = (bellAmpRef.current[b] ?? 0.06) + ((0.04 + lvl * 0.1) - (bellAmpRef.current[b] ?? 0.06)) * 0.05;
           bellAmpRef.current[b] = amp;
-          const angle = Math.sin(phase) * amp;
+          // The rung swing: a damped pendulum about 1.3 s per swing that settles over ~2.5 s.
+          const sw = swings[b];
+          if (ringNow.includes(b)) {
+            // Push the way it is already swinging, so a ring adds to the swing instead of jolting it.
+            sw.v += (Math.abs(sw.v) > 0.05 ? Math.sign(sw.v) : b % 2 ? 1 : -1) * (0.9 + lvl * 0.5);
+            sw.ring = 1;
+            sw.rest = 1.5;
+          }
+          const k = 23;
+          const damp = 1.6;
+          sw.v += (-k * sw.a - damp * sw.v) * dt;
+          sw.a += sw.v * dt;
+          sw.a = Math.max(-0.45, Math.min(0.45, sw.a));
+          sw.ring = Math.max(0, sw.ring - dt * 0.9);
+          sw.rest = Math.max(0, sw.rest - dt);
+          const angle = Math.sin(phase) * amp + sw.a;
+          const ring = sw.ring;
           const top = 9;
+          // Faint ring lines either side of a bell that has just been struck.
+          if (ring > 0.05) {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.strokeStyle = `rgba(255, 228, 150, ${(ring * 0.7).toFixed(2)})`;
+            ctx.lineWidth = 1.5;
+            const spread = 1 + (1 - ring) * 0.6;
+            for (const side of [-1, 1]) {
+              for (let r = 0; r < 2; r++) {
+                const rad = (bw * 0.7 + r * bw * 0.22) * spread;
+                ctx.beginPath();
+                ctx.arc(0, top + H * 0.55, rad, side > 0 ? -0.5 : Math.PI - 0.5, side > 0 ? 0.5 : Math.PI + 0.5);
+                ctx.stroke();
+              }
+            }
+            ctx.restore();
+          }
           ctx.save();
           ctx.translate(px, py);
           ctx.rotate(angle);
@@ -707,26 +776,28 @@ export default function Visualizer() {
           ctx.quadraticCurveTo(bw * 0.4, top + H * 0.8, bw * 0.38, top + H * 0.55);
           ctx.quadraticCurveTo(bw * 0.4, top + H * 0.08, bw * 0.16, top);
           ctx.closePath();
-          ctx.shadowColor = `rgba(255, 209, 102, ${(0.2 + lvl * 0.6).toFixed(2)})`;
-          ctx.shadowBlur = 6 + lvl * 14;
+          // A soft glow that follows the music, brightest just after the bell is struck.
+          const glow = Math.max(lvl * 0.5, ring);
+          ctx.shadowColor = `rgba(255, 209, 102, ${(0.2 + glow * 0.7).toFixed(2)})`;
+          ctx.shadowBlur = 6 + glow * 16;
           ctx.fillStyle = grad;
           ctx.fill();
           ctx.shadowBlur = 0;
-          // Clapper
+          // Clapper: lags behind the swing, so it knocks the side when the bell is rung.
           ctx.beginPath();
-          ctx.arc(Math.sin(angle * 2) * bw * 0.12, top + H * 0.97, H * 0.09, 0, Math.PI * 2);
+          ctx.arc(Math.max(-0.3, Math.min(0.3, -sw.v * 0.12 + Math.sin(angle * 2) * 0.5)) * bw, top + H * 0.97, H * 0.09, 0, Math.PI * 2);
           ctx.fillStyle = '#c98f2a';
           ctx.fill();
           ctx.restore();
 
-          // Ring with a sparkle when a bell peaks.
-          const prev = bellPrevRef.current[b] ?? 0;
-          if (lvl > 0.62 && lvl - prev > 0.05 && sparkles.length < 60) {
+          // A couple of sparkles from the lip when the bell is struck.
+          if (ringNow.includes(b) && sparkles.length < 60) {
             const lipX = px - Math.sin(angle) * (top + H * 0.9);
             const lipY = py + Math.cos(angle) * (top + H * 0.9);
-            sparkles.push({ x: lipX + (Math.random() - 0.5) * bw * 0.8, y: lipY - Math.random() * H * 0.4, life: 1, size: 3 + Math.random() * 4 });
+            for (let s = 0; s < 3; s++) {
+              sparkles.push({ x: lipX + (Math.random() - 0.5) * bw * 0.9, y: lipY - Math.random() * H * 0.5, life: 1, size: 3 + Math.random() * 4 });
+            }
           }
-          bellPrevRef.current[b] = lvl;
         }
         for (let s = sparkles.length - 1; s >= 0; s--) {
           const sp = sparkles[s];
