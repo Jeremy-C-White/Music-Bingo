@@ -1406,13 +1406,6 @@ textarea:focus-visible {
 }
 
 /* Snowy Dancefloor: icy bars with a snow cap */
-.holiday-bar-frost {
-  background:
-    radial-gradient(ellipse 70% 9px at 50% 0, #ffffff 0 60%, transparent 62%) top / 100% 12px no-repeat,
-    linear-gradient(to top, rgba(110, 180, 255, 0.55), rgba(205, 235, 255, 0.92) 70%, #f4fbff);
-  box-shadow: 0 0 8px rgba(190, 225, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-
 /* Snow-globe burst: soft, puffy snow columns (the flakes are drawn on the canvas) */
 .holiday-bar-snow {
   background:

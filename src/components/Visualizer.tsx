@@ -414,6 +414,10 @@ export default function Visualizer() {
   // Sparks rising from the fireplace visualizer (x, y in on-screen pixels; life runs 1 down to 0).
   const sparksRef = useRef<{ x: number; y: number; vx: number; vy: number; life: number; decay: number; r: number; phase: number }[]>([]);
   const fireBeatRef = useRef({ avg: 0, last: 0 });
+  // How big each snowman is (0 = half size, 1 = full size with hat), eased slowly.
+  const snowmenRef = useRef<number[]>([]);
+  // How tall each stack of presents is (0 = half size, 1 = full size with bow), eased slowly.
+  const presentsRef = useRef<number[]>([]);
   const snowFlakesRef = useRef<{ x: number; y: number; vx: number; vy: number; r: number; life: number; phase: number }[]>([]);
   const prevLevelsRef = useRef<number[]>([]);
   const burstCooldownRef = useRef<number[]>([]);
@@ -865,6 +869,488 @@ export default function Visualizer() {
         coals.addColorStop(1, 'rgba(255, 80, 20, 0)');
         ctx.fillStyle = coals;
         ctx.fillRect(left - fireW * 0.1, ch - logH * 0.45, fireW * 1.2, logH * 0.45);
+        ctx.restore();
+      } else if (waveMode === 'snowman') {
+        // A row of finished snowmen (buttons, twig arms, scarf, coal eyes, carrot nose) that grow
+        // taller as the music gets louder and shrink back gently; the hat drops on at the peaks.
+        // Growth is eased and slow, so nothing ever moves fast.
+        ctx.save();
+        ctx.setTransform(w / cw, 0, 0, h / ch, 0, 0);
+        const groundY = ch - Math.max(5, ch * 0.07);
+        // Full size (with hat) stands about 85% of the box's height.
+        const r1 = Math.min(ch * 0.2, 32);
+        const count = Math.max(5, Math.min(16, Math.floor(cw / (r1 * 3.1))));
+        const spacing = cw / count;
+        // Each snowman listens to the bass and mid range (where songs have their energy), bass in
+        // the middle of the row, so the outer snowmen get built too, not just the centre ones.
+        const bins = dataArrayRef.current!.length;
+        const raw: number[] = [];
+        let total = 0;
+        for (let i = 0; i < count; i++) {
+          const d = Math.abs(i - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
+          const idx = Math.min(bins - 1, 1 + Math.round(Math.pow(d, 1.4) * bins * 0.4));
+          raw.push((dataArrayRef.current![idx] || 0) / 255);
+          total += raw[i];
+        }
+        if (total / count < 0.01) {
+          // No sound yet: a gentle idle swell so the row isn't frozen.
+          for (let i = 0; i < count; i++) raw[i] = 0.18 + 0.12 * Math.sin(t * 0.8 + i * 0.6);
+        }
+        if (snowmenRef.current.length !== count) snowmenRef.current = new Array(count).fill(0);
+        const built = snowmenRef.current;
+        const dt = 0.016;
+        const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+        const stage = (v: number, from: number, to: number) => {
+          const x = clamp01((v - from) / (to - from));
+          return 1 - (1 - x) * (1 - x); // ease out: settles softly into place
+        };
+
+        // Snowy ground along the bottom.
+        const ground = ctx.createLinearGradient(0, groundY - 4, 0, ch);
+        ground.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        ground.addColorStop(1, 'rgba(200, 220, 240, 0.85)');
+        ctx.fillStyle = ground;
+        ctx.beginPath();
+        ctx.moveTo(0, ch);
+        for (let x = 0; x <= cw; x += 8) ctx.lineTo(x, groundY + Math.sin(x * 0.035) * 1.6 + Math.sin(x * 0.011) * 1.4);
+        ctx.lineTo(cw, ch);
+        ctx.closePath();
+        ctx.fill();
+
+        const ball = (x: number, y: number, r: number) => {
+          if (r < 0.6) return;
+          const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.6, '#eef3fa');
+          g.addColorStop(1, '#b8c7da');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        const dot = (x: number, y: number, r: number, color: string) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        // Every snowman has its own personality, fixed by its place in the row so it stays the
+        // same all song: scarf colour (neighbours never match) and stripes, hat style, eyes,
+        // mouth, cheeks, mittens, buttons, earmuffs, nose length and direction, and a slight lean.
+        const SCARVES = ['#d6283f', '#1f9d57', '#2f7de1', '#8e44ad', '#f2a516', '#ff5c9a', '#14a3a0'];
+        const COAL = '#1b1f27';
+
+        for (let i = 0; i < count; i++) {
+          // Grow at a steady pace, shrink back more slowly.
+          const target = Math.min(1, Math.pow(raw[i], 0.7) * 1.3);
+          const step = target > built[i] ? 1.2 * dt : 0.5 * dt;
+          built[i] += Math.max(-step, Math.min(step, target - built[i]));
+          const b = built[i];
+
+          const rnd = (k: number) => {
+            const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+            return v - Math.floor(v);
+          };
+          const scarf = SCARVES[(i * 3) % SCARVES.length];
+          const accent = SCARVES[(i * 3 + 2) % SCARVES.length];
+          const striped = rnd(1) < 0.4;
+          const hatStyle = (i * 2 + (rnd(2) < 0.5 ? 0 : 1)) % 3; // 0 top hat, 1 bobble hat, 2 Santa hat
+          const eyes = Math.floor(rnd(3) * 3); // 0 round, 1 happy, 2 wink
+          const cheeks = rnd(4) < 0.5;
+          const mittens = rnd(5) < 0.45;
+          const candyButtons = rnd(6) < 0.35;
+          const earmuffs = rnd(7) < 0.22;
+          const noseLen = 0.7 + rnd(8) * 0.45;
+          const noseDir = rnd(9) < 0.5 ? 1 : -1;
+          const lean = (rnd(10) - 0.5) * 0.12;
+          const singing = rnd(11) < 0.25;
+          // Each dances at its own easy tempo (about one sway a second) and timing.
+          const tempo = 0.9 + rnd(14) * 0.35;
+          const phase = rnd(15) * Math.PI * 2;
+
+          const x = spacing * (i + 0.5);
+          // Half size when quiet, full size when loud; the hat only at the peaks.
+          const size = 0.5 + 0.5 * stage(b, 0, 0.85);
+          const hat = stage(b, 0.8, 0.95);
+          // The shimmy: body sways side to side from its base with a little hip shift, the head
+          // tilts the other way and the arms pump in turn. Gentle when quiet, bigger when loud.
+          const groove = 0.25 + 0.75 * b;
+          const step2 = t * Math.PI * 2 * tempo + phase;
+          const sway = Math.sin(step2) * 0.085 * groove;
+          const hips = Math.sin(step2) * r1 * 0.05 * groove;
+
+          const rb = r1 * size;
+          const rm = r1 * 0.74 * size;
+          const rh = r1 * 0.54 * size;
+          // Heights above the ground (drawn leaning from the base, so y grows upward as negative).
+          const y1 = -rb * 0.9;
+          const y2 = y1 - rb * 0.78 - rm * 0.8;
+          const y3 = y2 - rm * 0.8 - rh * 0.82;
+
+          // Soft shadow on the snow.
+          ctx.fillStyle = 'rgba(60, 90, 130, 0.18)';
+          ctx.beginPath();
+          ctx.ellipse(x + rb * 0.15, groundY + 1, rb * 1.05, Math.max(1.5, rb * 0.16), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(x + hips, groundY);
+          ctx.rotate(lean + sway);
+
+          // Twig arms, waving gently when the music peaks; some wear mittens.
+          const wave = Math.sin(t * 1.2 + i * 1.3) * 0.12 * hat;
+          ctx.strokeStyle = 'rgb(92, 58, 32)';
+          ctx.lineWidth = Math.max(1.2, r1 * 0.07);
+          ctx.lineCap = 'round';
+          for (const side of [-1, 1]) {
+            const pump = Math.sin(step2 + (side > 0 ? 0 : Math.PI)) * 0.28 * groove;
+            const angle = -0.55 - wave * side - (rnd(12 + side) - 0.5) * 0.3 - pump;
+            const sx = side * rm * 0.85;
+            const sy = y2 - rm * 0.1;
+            const len = rm * 1.25;
+            const ex = sx + side * Math.cos(angle) * len;
+            const ey = sy + Math.sin(angle) * len;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(ex, ey);
+            if (!mittens) {
+              ctx.moveTo(sx + (ex - sx) * 0.7, sy + (ey - sy) * 0.7);
+              ctx.lineTo(sx + (ex - sx) * 0.7 + side * len * 0.18, sy + (ey - sy) * 0.7 - len * 0.22);
+            }
+            ctx.stroke();
+            if (mittens) {
+              dot(ex, ey, Math.max(1.4, rm * 0.17), accent);
+              dot(ex - side * rm * 0.1, ey + rm * 0.06, Math.max(0.8, rm * 0.08), accent);
+            }
+          }
+
+          ball(0, y1, rb);
+          ball(0, y2, rm);
+          // Buttons: coal, or bright candy buttons.
+          const br = Math.max(0.9, rm * 0.09);
+          const candy = ['#d6283f', '#1f9d57', '#f2a516'];
+          for (let k = -1; k <= 1; k++) dot(0, y2 + k * rm * 0.32, br * (candyButtons ? 1.15 : 1), candyButtons ? candy[(k + 1 + i) % 3] : '#20242c');
+          // Everything from the neck up tilts against the body's sway, like a bobblehead.
+          ctx.save();
+          const neckY = y2 - rm * 0.8;
+          ctx.translate(0, neckY);
+          ctx.rotate(-sway * 1.9);
+          ctx.translate(0, -neckY);
+          ball(0, y3, rh);
+
+          // Scarf where the head meets the body, plain or striped, with its tail on either side.
+          const bandY = y3 + rh * 0.62;
+          const bandH = Math.max(2, rh * 0.3);
+          const tailX = noseDir > 0 ? -rh * 0.62 : rh * 0.32;
+          ctx.fillStyle = scarf;
+          ctx.beginPath();
+          ctx.roundRect(-rh * 0.95, bandY, rh * 1.9, bandH, rh * 0.15);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.roundRect(tailX, bandY + rh * 0.08, Math.max(2, rh * 0.3), rh * 0.85, rh * 0.12);
+          ctx.fill();
+          if (striped) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            for (let k = -2; k <= 2; k++) ctx.fillRect(k * rh * 0.36 - rh * 0.05, bandY, rh * 0.1, bandH);
+            for (let k = 1; k <= 2; k++) ctx.fillRect(tailX, bandY + rh * 0.08 + k * rh * 0.26, Math.max(2, rh * 0.3), rh * 0.08);
+          }
+
+          // Eyes: round coal, happy arcs, or a wink.
+          const eyeY = y3 - rh * 0.18;
+          const er = Math.max(0.9, rh * 0.11);
+          const eyeShift = -noseDir * rh * 0.05;
+          const arcEye = (ex: number) => {
+            ctx.strokeStyle = COAL;
+            ctx.lineWidth = Math.max(0.9, rh * 0.09);
+            ctx.beginPath();
+            ctx.arc(ex, eyeY + er * 0.6, er * 1.2, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+          };
+          const leftEye = eyeShift - rh * 0.3;
+          const rightEye = eyeShift + rh * 0.24;
+          if (eyes === 1) { arcEye(leftEye); arcEye(rightEye); }
+          else if (eyes === 2) { dot(leftEye, eyeY, er, COAL); arcEye(rightEye); }
+          else { dot(leftEye, eyeY, er, COAL); dot(rightEye, eyeY, er, COAL); }
+
+          if (cheeks) {
+            dot(eyeShift - rh * 0.48, y3 + rh * 0.12, rh * 0.14, 'rgba(255, 120, 140, 0.45)');
+            dot(eyeShift + rh * 0.44, y3 + rh * 0.12, rh * 0.14, 'rgba(255, 120, 140, 0.45)');
+          }
+
+          // Carrot nose, its own length, pointing left or right.
+          ctx.fillStyle = '#ff8a2a';
+          ctx.beginPath();
+          ctx.moveTo(-noseDir * rh * 0.02, y3 - rh * 0.02);
+          ctx.lineTo(noseDir * rh * noseLen, y3 + rh * 0.1);
+          ctx.lineTo(-noseDir * rh * 0.02, y3 + rh * 0.2);
+          ctx.closePath();
+          ctx.fill();
+
+          // Mouth: a coal smile, or (for the singers) an "o" that opens a little with the music.
+          if (singing) {
+            ctx.fillStyle = COAL;
+            ctx.beginPath();
+            ctx.ellipse(eyeShift, y3 + rh * 0.42, rh * 0.11, rh * (0.07 + 0.09 * b), 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            for (let k = -2; k <= 2; k++) {
+              dot(eyeShift + k * rh * 0.17, y3 + rh * 0.42 - Math.abs(k) * rh * 0.05, Math.max(0.6, rh * 0.06), COAL);
+            }
+          }
+
+          // Earmuffs for the chilly ones, slipping off as a hat arrives.
+          if (earmuffs && hat < 0.98) {
+            ctx.globalAlpha = 1 - hat;
+            ctx.strokeStyle = '#3a3f4a';
+            ctx.lineWidth = Math.max(1, rh * 0.12);
+            ctx.beginPath();
+            ctx.arc(0, y3, rh * 1.02, Math.PI * 1.08, Math.PI * 1.92);
+            ctx.stroke();
+            dot(-rh * 0.98, y3 - rh * 0.08, rh * 0.28, accent);
+            dot(rh * 0.98, y3 - rh * 0.08, rh * 0.28, accent);
+            ctx.globalAlpha = 1;
+          }
+
+          // The hat drops on when the music peaks.
+          if (hat > 0.02) {
+            const top = y3 - rh * 0.72 - (1 - hat) * ch * 0.18;
+            ctx.globalAlpha = hat;
+            if (hatStyle === 0) {
+              // Top hat with a band in the scarf's colour.
+              ctx.fillStyle = '#1d222b';
+              ctx.beginPath();
+              ctx.roundRect(-rh * 1.0, top - rh * 0.16, rh * 2.0, rh * 0.24, rh * 0.1);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.roundRect(-rh * 0.62, top - rh * 1.05, rh * 1.24, rh * 0.95, rh * 0.08);
+              ctx.fill();
+              ctx.fillStyle = scarf;
+              ctx.fillRect(-rh * 0.62, top - rh * 0.36, rh * 1.24, rh * 0.2);
+            } else if (hatStyle === 1) {
+              // Bobble hat in a contrasting colour, white trim and pompom.
+              ctx.fillStyle = accent;
+              ctx.beginPath();
+              ctx.ellipse(0, top, rh * 0.9, rh * 0.72, 0, Math.PI, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.roundRect(-rh * 0.95, top - rh * 0.12, rh * 1.9, rh * 0.26, rh * 0.12);
+              ctx.fill();
+              dot(0, top - rh * 0.78, rh * 0.24, '#ffffff');
+            } else {
+              // Santa hat, flopping over to one side.
+              const flop = -noseDir;
+              ctx.fillStyle = '#d6283f';
+              ctx.beginPath();
+              ctx.moveTo(-rh * 0.85, top);
+              ctx.quadraticCurveTo(-rh * 0.3, top - rh * 1.25, flop * rh * 1.05, top - rh * 0.55);
+              ctx.quadraticCurveTo(rh * 0.25, top - rh * 0.75, rh * 0.85, top);
+              ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.roundRect(-rh * 0.95, top - rh * 0.14, rh * 1.9, rh * 0.3, rh * 0.14);
+              ctx.fill();
+              dot(flop * rh * 1.05, top - rh * 0.55, rh * 0.22, '#ffffff');
+            }
+            ctx.globalAlpha = 1;
+          }
+          ctx.restore(); // head
+          ctx.restore(); // snowman
+        }
+        ctx.restore();
+      } else if (waveMode === 'presents') {
+        // Stacks of presents, large to small, that grow taller as the music gets louder and
+        // shrink back gently. Each present is wrapped differently, the tower wobbles a little
+        // (more toward the top), and the bow lands on top at the peaks.
+        ctx.save();
+        ctx.setTransform(w / cw, 0, 0, h / ch, 0, 0);
+        const groundY = ch - Math.max(5, ch * 0.07);
+        // A full stack (three presents, lids and bow) stands about 2.4 base-widths tall: keep it inside the box.
+        const w0 = Math.min(ch * 0.33, 56);
+        const count = Math.max(4, Math.min(14, Math.floor(cw / (w0 * 1.45))));
+        const spacing = cw / count;
+        const bins = dataArrayRef.current!.length;
+        const raw: number[] = [];
+        let total = 0;
+        for (let i = 0; i < count; i++) {
+          const d = Math.abs(i - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
+          const idx = Math.min(bins - 1, 1 + Math.round(Math.pow(d, 1.4) * bins * 0.4));
+          raw.push((dataArrayRef.current![idx] || 0) / 255);
+          total += raw[i];
+        }
+        if (total / count < 0.01) {
+          for (let i = 0; i < count; i++) raw[i] = 0.18 + 0.12 * Math.sin(t * 0.8 + i * 0.6);
+        }
+        if (presentsRef.current.length !== count) presentsRef.current = new Array(count).fill(0);
+        const heights = presentsRef.current;
+        const dt = 0.016;
+        const ease = (v: number, from: number, to: number) => {
+          const x = Math.max(0, Math.min(1, (v - from) / (to - from)));
+          return 1 - (1 - x) * (1 - x);
+        };
+
+        // Snowy ground along the bottom.
+        const ground = ctx.createLinearGradient(0, groundY - 4, 0, ch);
+        ground.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        ground.addColorStop(1, 'rgba(200, 220, 240, 0.85)');
+        ctx.fillStyle = ground;
+        ctx.beginPath();
+        ctx.moveTo(0, ch);
+        for (let x = 0; x <= cw; x += 8) ctx.lineTo(x, groundY + Math.sin(x * 0.035) * 1.6 + Math.sin(x * 0.011) * 1.4);
+        ctx.lineTo(cw, ch);
+        ctx.closePath();
+        ctx.fill();
+
+        const WRAPS = ['#d6283f', '#1f9d57', '#2f7de1', '#8e44ad', '#f2a516', '#ff5c9a', '#14a3a0', '#f3ede2'];
+        const RIBBONS = ['#ffd76a', '#ffffff', '#d6283f', '#1f9d57', '#c0c8d6'];
+
+        // One present, drawn upward from the middle of its base at (0, 0).
+        const drawPresent = (bw: number, bh: number, wrap: string, ribbon: string, pattern: number) => {
+          const x0 = -bw / 2;
+          const y0 = -bh;
+          ctx.fillStyle = wrap;
+          ctx.fillRect(x0, y0, bw, bh);
+          // Wrapping-paper pattern, kept inside the box.
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x0, y0, bw, bh);
+          ctx.clip();
+          const ink = wrap === '#f3ede2' ? 'rgba(214, 40, 63, 0.55)' : 'rgba(255, 255, 255, 0.32)';
+          ctx.fillStyle = ink;
+          ctx.strokeStyle = ink;
+          if (pattern === 1) {
+            // Diagonal stripes.
+            ctx.lineWidth = Math.max(1.5, bw * 0.07);
+            ctx.beginPath();
+            for (let s = -bh; s < bw; s += bw * 0.22) { ctx.moveTo(x0 + s, y0 + bh); ctx.lineTo(x0 + s + bh, y0); }
+            ctx.stroke();
+          } else if (pattern === 2) {
+            // Polka dots.
+            const gap = Math.max(5, bw * 0.2);
+            for (let yy = y0 + gap * 0.5, row = 0; yy < 0; yy += gap * 0.8, row++) {
+              for (let xx = x0 + (row % 2 ? gap * 0.5 : 0) + gap * 0.25; xx < x0 + bw; xx += gap) {
+                ctx.beginPath();
+                ctx.arc(xx, yy, Math.max(0.9, bw * 0.035), 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          } else if (pattern === 3) {
+            // Candy stripes.
+            const sw = Math.max(2, bw * 0.1);
+            for (let xx = x0 + sw * 0.5; xx < x0 + bw; xx += sw * 2) ctx.fillRect(xx, y0, sw, bh);
+          }
+          // Soft shading: lit from the left.
+          const shade = ctx.createLinearGradient(x0, 0, x0 + bw, 0);
+          shade.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+          shade.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+          shade.addColorStop(1, 'rgba(0, 0, 0, 0.2)');
+          ctx.fillStyle = shade;
+          ctx.fillRect(x0, y0, bw, bh);
+          ctx.restore();
+          // Ribbon down the front.
+          ctx.fillStyle = ribbon;
+          ctx.fillRect(-bw * 0.07, y0, bw * 0.14, bh);
+          // Lid, a touch wider than the box, with the ribbon across it.
+          const lidH = Math.max(2.5, bh * 0.2);
+          ctx.fillStyle = wrap;
+          ctx.fillRect(x0 - bw * 0.04, y0 - lidH * 0.15, bw * 1.08, lidH);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.fillRect(x0 - bw * 0.04, y0 - lidH * 0.15, bw * 1.08, lidH * 0.35);
+          ctx.fillStyle = ribbon;
+          ctx.fillRect(-bw * 0.07, y0 - lidH * 0.15, bw * 0.14, lidH);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+          ctx.fillRect(x0, y0 - lidH * 0.15 + lidH, bw, Math.max(1, lidH * 0.18));
+        };
+
+        const drawBow = (y: number, s: number, color: string) => {
+          ctx.fillStyle = color;
+          // Two loops and two tails around a knot.
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.ellipse(side * s * 0.5, y - s * 0.3, s * 0.55, s * 0.3, side * -0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(side * s * 0.08, y);
+            ctx.lineTo(side * s * 0.5, y + s * 0.55);
+            ctx.lineTo(side * s * 0.25, y + s * 0.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.ellipse(side * s * 0.45, y - s * 0.3, s * 0.25, s * 0.13, side * -0.45, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(0, y - s * 0.12, s * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.beginPath();
+          ctx.arc(-s * 0.06, y - s * 0.18, s * 0.07, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        for (let i = 0; i < count; i++) {
+          // Grow at a steady pace, shrink back more slowly.
+          const target = Math.min(1, Math.pow(raw[i], 0.7) * 1.3);
+          const step = target > heights[i] ? 1.2 * dt : 0.5 * dt;
+          heights[i] += Math.max(-step, Math.min(step, target - heights[i]));
+          const b = heights[i];
+          const size = 0.5 + 0.5 * ease(b, 0, 0.85);
+          const bow = ease(b, 0.8, 0.95);
+
+          const rnd = (k: number) => {
+            const v = Math.sin((i + 1) * 15.731 + k * 61.917) * 43758.5453;
+            return v - Math.floor(v);
+          };
+          // Gentle wobble, each stack at its own easy tempo; the top sways the most.
+          const tempo = 0.8 + rnd(20) * 0.3;
+          const wob = Math.sin(t * Math.PI * 2 * tempo + rnd(21) * 6.28) * 0.03 * (0.3 + 0.7 * b);
+
+          const x = spacing * (i + 0.5);
+          const baseW = w0 * size * (0.92 + rnd(1) * 0.1);
+
+          // Shadow on the snow.
+          ctx.fillStyle = 'rgba(60, 90, 130, 0.2)';
+          ctx.beginPath();
+          ctx.ellipse(x + baseW * 0.08, groundY + 1, baseW * 0.62, Math.max(1.5, baseW * 0.07), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(x, groundY);
+          let bw = baseW;
+          let lastRibbon = RIBBONS[0];
+          for (let k = 0; k < 3; k++) {
+            const wrapIdx = (i * 3 + k * 5 + Math.floor(rnd(2 + k) * 2)) % WRAPS.length;
+            const wrap = WRAPS[wrapIdx];
+            let ribbon = RIBBONS[Math.floor(rnd(5 + k) * RIBBONS.length)];
+            if (ribbon === wrap || (wrap === '#f3ede2' && ribbon === '#ffffff')) ribbon = '#ffd76a';
+            if (wrap === '#f2a516' && ribbon === '#ffd76a') ribbon = '#d6283f';
+            const pattern = Math.floor(rnd(8 + k) * 4);
+            const bh = bw * (0.62 + rnd(11 + k) * 0.28);
+            // Each present sits a little off-centre and askew, like a real pile.
+            ctx.rotate(wob * (1 + k * 0.8) + (rnd(14 + k) - 0.5) * 0.08);
+            ctx.translate((rnd(17 + k) - 0.5) * bw * 0.12, 0);
+            drawPresent(bw, bh, wrap, ribbon, pattern);
+            lastRibbon = ribbon;
+            ctx.translate(0, -bh - Math.max(2.5, bh * 0.2) * 0.85);
+            bw *= 0.74 + rnd(23 + k) * 0.06;
+          }
+          // The bow lands on top when the music peaks.
+          if (bow > 0.02) {
+            ctx.globalAlpha = bow;
+            // bw is now the next (unused) size down, so scale up from it: about the top present's width.
+            const s = bw * 1.15;
+            // Sits right on the lid: the knot overlaps the top present, the loops spread over its edge.
+            drawBow(s * 0.28 - (1 - bow) * ch * 0.2, s, lastRibbon === '#ffffff' || lastRibbon === '#c0c8d6' ? '#d6283f' : lastRibbon);
+            ctx.globalAlpha = 1;
+          }
+          ctx.restore();
+        }
         ctx.restore();
       } else if (waveMode === 'dots') {
         const cell = 16, dotR = 4.2;
@@ -1653,7 +2139,7 @@ export default function Visualizer() {
                   ref={canvasRef}
                   width="1000"
                   height="200"
-                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : ['garland', 'bells', 'fire'].includes(getWaveMode(holiday, themeIndex, sceneIndex)) ? 'opacity-100' : 'opacity-55'}`}
+                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : ['garland', 'bells', 'fire', 'snowman', 'presents'].includes(getWaveMode(holiday, themeIndex, sceneIndex)) ? 'opacity-100' : 'opacity-55'}`}
                 ></canvas>
               </div>
 
