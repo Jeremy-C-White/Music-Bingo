@@ -70,6 +70,8 @@ export default function Visualizer() {
   const [latestWinnerName, setLatestWinnerName] = useState('');
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [encouragement, setEncouragement] = useState<{ kicker: string, title: string, sub: string, isClaim?: boolean, isWinner?: boolean } | null>(null);
+  // True while the banner fades out, so it leaves smoothly instead of vanishing.
+  const [encouragementLeaving, setEncouragementLeaving] = useState(false);
   const lastClaimsCountRef = useRef(0);
   const lastWinnerCountRef = useRef(0);
   const initializedClaimsSessionRef = useRef<string | null>(null);
@@ -231,10 +233,16 @@ export default function Visualizer() {
       encouragementTimerRef.current = null;
     }
     setEncouragement(data);
+    setEncouragementLeaving(false);
     if (data) {
       encouragementTimerRef.current = setTimeout(() => {
-        setEncouragement(null);
-        encouragementTimerRef.current = null;
+        // Fade out first, then remove.
+        setEncouragementLeaving(true);
+        encouragementTimerRef.current = setTimeout(() => {
+          setEncouragement(null);
+          setEncouragementLeaving(false);
+          encouragementTimerRef.current = null;
+        }, 450);
       }, durationMs);
     }
   };
@@ -2319,11 +2327,13 @@ export default function Visualizer() {
 
       {/* Encouragement Banner / Milestone Flash */}
       {encouragement && !(encouragement.isWinner && holiday) && (
-        <div className="absolute inset-0 z-[100] flex items-center justify-center pointer-events-none p-4 md:p-8 animate-[popIn2_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-          {/* Opaque dark overlay with strong backdrop blur so background text/album art never leaks through */}
-          <div className="absolute inset-0 bg-[var(--c-030612)]/92 backdrop-blur-2xl transition-all"></div>
+        <div className={`stage-banner ${encouragementLeaving ? 'stage-banner-leaving' : ''} absolute inset-0 z-[100] flex items-center justify-center pointer-events-none p-4 md:p-8`}>
+          {/* A solid dark backdrop so the stage behind never shows through. No blur: blurring the
+              whole animated stage every frame made the visuals stutter as the banner popped. The
+              backdrop only fades; the card alone pops in. */}
+          <div className="stage-banner-backdrop absolute inset-0 bg-[var(--c-030612)]/95"></div>
           
-          <div className={`relative min-w-[min(680px,92vw)] p-8 sm:p-12 md:p-16 rounded-[36px] border-2 ${encouragement.isWinner ? 'border-white bg-[var(--c-0c0f24)] shadow-[0_0_90px_rgba(255,255,255,0.45),0_0_180px_rgba(var(--c-ff4fd8-rgb),0.7)]' : encouragement.isClaim ? 'border-[var(--c-ffd76a)] bg-[var(--c-0c0f24)] shadow-[0_0_150px_rgba(var(--c-ffd76a-rgb),0.6)]' : 'border-[var(--scene-a)] bg-[var(--c-0c0f24)] shadow-[0_0_150px_rgba(var(--c-ff4fd8-rgb),0.6)]'} overflow-hidden`}>
+          <div className={`stage-banner-card relative min-w-[min(680px,92vw)] p-8 sm:p-12 md:p-16 rounded-[36px] border-2 ${encouragement.isWinner ? 'border-white bg-[var(--c-0c0f24)] shadow-[0_0_90px_rgba(255,255,255,0.45),0_0_180px_rgba(var(--c-ff4fd8-rgb),0.7)]' : encouragement.isClaim ? 'border-[var(--c-ffd76a)] bg-[var(--c-0c0f24)] shadow-[0_0_150px_rgba(var(--c-ffd76a-rgb),0.6)]' : 'border-[var(--scene-a)] bg-[var(--c-0c0f24)] shadow-[0_0_150px_rgba(var(--c-ff4fd8-rgb),0.6)]'} overflow-hidden`}>
             {/* Ambient inner glow */}
             <div className={`absolute inset-0 ${encouragement.isWinner ? 'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.22),transparent_32%),conic-gradient(from_45deg,rgba(var(--c-ffd76a-rgb),0.18),rgba(var(--c-ff4fd8-rgb),0.22),rgba(var(--c-33d8ff-rgb),0.2),rgba(var(--c-ffd76a-rgb),0.18))]' : encouragement.isClaim ? 'bg-gradient-to-br from-[var(--c-ffd76a)]/20 via-transparent to-[#4ade80]/15' : 'bg-gradient-to-br from-[var(--scene-a)]/20 via-transparent to-[var(--scene-b)]/20'}`}></div>
             

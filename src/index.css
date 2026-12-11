@@ -784,6 +784,26 @@ textarea:focus-visible {
    ORIGINAL ANIMATIONS
    ========================================================= */
 
+/* Stage banner (Energy Shift, claims): the backdrop fades and the card pops; both fade out
+   together when it leaves. Only opacity and transform animate, so nothing behind is redrawn. */
+.stage-banner-backdrop {
+  animation: stageBannerFade 0.35s ease-out both;
+}
+.stage-banner-card {
+  animation: popIn2 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stage-banner-leaving {
+  animation: stageBannerOut 0.45s ease-in forwards;
+}
+@keyframes stageBannerFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes stageBannerOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 @keyframes popIn2 {
   0% {
     opacity: 0;
@@ -1265,14 +1285,9 @@ textarea:focus-visible {
 /* ---------- Holiday stage extras ---------- */
 
 
-/* Registered as colours so the stage can fade from one scene's backdrop to the next. */
-@property --c-04050d { syntax: '<color>'; inherits: true; initial-value: #04050d; }
-@property --c-030612 { syntax: '<color>'; inherits: true; initial-value: #030612; }
-@property --c-0e1226 { syntax: '<color>'; inherits: true; initial-value: #0e1226; }
-
-:root[data-theme="holiday"] .music-bingo-stage {
-  transition: --c-04050d 2s ease, --c-030612 2s ease, --c-0e1226 2s ease;
-}
+/* Each holiday scene's backdrop colours switch at the start of the song, under the big "TRACK"
+   splash. They are not faded: almost everything on the stage uses them, so fading them redrew
+   the whole stage every frame for two seconds and made the visuals stutter at each new song. */
 
 
 .holiday-wreath-light {
