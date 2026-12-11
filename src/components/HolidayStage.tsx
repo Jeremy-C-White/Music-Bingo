@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 // Festive extras for the stage screen. Only rendered in Holiday Mode.
 
@@ -249,21 +249,70 @@ export function SleighArt() {
   );
 }
 
+type Flight = {
+  id: number;
+  rtl: boolean;
+  style: React.CSSProperties;
+};
+
 /**
- * A soft, shadowy sleigh silhouette that glides across the sky every so often. Changing
- * `burstKey` sends an extra one right away (used for winner moments).
+ * Picks a fresh flight path. `depth` runs 0 (far off) to 1 (close): far sleighs are smaller,
+ * fainter, softer and slower; close ones are bigger, darker, crisper and a little quicker.
  */
-export function SleighFlyby({ burstKey }: { burstKey?: string | null }) {
+function planFlight(id: number): Flight {
+  const depth = Math.random();
+  const rtl = Math.random() < 0.45;
+  const height = 2.8 + depth * 5.2; // vh
+  const startY = 4 + (1 - depth) * 6 + Math.random() * 16; // vh from the top of the screen
+  const climb = -7 + Math.random() * 10; // vh over the whole crossing (mostly climbing)
+  const duration = 14.5 - depth * 5.5 + Math.random() * 2; // seconds
+  return {
+    id,
+    rtl,
+    style: {
+      top: `${startY}vh`,
+      height: `${height}vh`,
+      opacity: 0.45 + depth * 0.45,
+      animationDuration: `${duration.toFixed(1)}s`,
+      '--sleigh-blur': `${(2.2 - depth * 1.5).toFixed(2)}px`,
+      '--sleigh-climb': `${climb.toFixed(1)}vh`,
+      '--sleigh-tilt': `${(climb * (rtl ? 0.35 : -0.35)).toFixed(2)}deg`,
+    } as React.CSSProperties,
+  };
+}
+
+/**
+ * A soft, shadowy sleigh silhouette that glides across the sky every so often. Every pass
+ * is different: near or far, high or low, left-to-right or right-to-left, climbing or dipping.
+ */
+export function SleighFlyby() {
+  const [flight, setFlight] = useState<Flight | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let id = 0;
+    let timer = window.setTimeout(function launch() {
+      id += 1;
+      setFlight(planFlight(id));
+      // The next one comes 35 to 70 seconds later (the flight itself takes 9 to 16 seconds).
+      timer = window.setTimeout(launch, 35000 + Math.random() * 35000);
+    }, 12000 + Math.random() * 8000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="holiday-sleigh-lane fixed inset-x-0 top-[4vh] h-[28vh] min-h-[150px] z-[45] pointer-events-none overflow-hidden" aria-hidden="true">
-      <div className="holiday-sleigh holiday-sleigh-ambient">
-        <div className="holiday-sleigh-trail" />
-        <div className="holiday-sleigh-bob"><SleighArt /></div>
-      </div>
-      {burstKey && (
-        <div key={burstKey} className="holiday-sleigh holiday-sleigh-once">
-          <div className="holiday-sleigh-trail" />
-          <div className="holiday-sleigh-bob"><SleighArt /></div>
+    <div className="holiday-sleigh-lane fixed inset-x-0 top-0 h-[46vh] min-h-[220px] z-[45] pointer-events-none overflow-hidden" aria-hidden="true">
+      {flight && (
+        <div
+          key={flight.id}
+          className={`holiday-sleigh ${flight.rtl ? 'holiday-sleigh-rtl' : 'holiday-sleigh-ltr'}`}
+          style={flight.style}
+          onAnimationEnd={event => { if (event.target === event.currentTarget) setFlight(null); }}
+        >
+          <div className="holiday-sleigh-facing">
+            <div className="holiday-sleigh-trail" />
+            <div className="holiday-sleigh-bob"><SleighArt /></div>
+          </div>
         </div>
       )}
     </div>

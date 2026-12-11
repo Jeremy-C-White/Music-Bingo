@@ -1286,28 +1286,53 @@ textarea:focus-visible {
   animation: holidayTwinkle 2.2s ease-in-out infinite;
 }
 
-/* A tall lane, faded at top and bottom, so the glow and bobbing never hit a hard edge. */
+/* A tall band across the top of the sky, faded at top and bottom, so no flight path ever hits a hard edge. */
 .holiday-sleigh-lane {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 80%, transparent 100%);
 }
 
-/* A small, soft-edged shadow drifting across the night sky, so it never competes with the stage. */
+/* A soft-edged shadow drifting across the night sky, so it never competes with the stage.
+   Each flight sets its own top, height, opacity, speed, blur, climb and tilt (see SleighFlyby). */
 .holiday-sleigh {
   position: absolute;
-  top: 30%;
   left: 0;
-  height: 19%;
-  min-height: 28px;
+  min-height: 22px;
   color: #3f5568;
   aspect-ratio: 310 / 64;
-  transform: translateX(-140%);
-  will-change: transform, opacity;
+  will-change: transform;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
 }
 
-/* The glow lives on the artwork, which never changes, so it is drawn once and only moved. */
+.holiday-sleigh-ltr { animation-name: holidaySleighLTR; }
+.holiday-sleigh-rtl { animation-name: holidaySleighRTL; }
+
+/* Heading right-to-left, the sleigh and its trail are mirrored so Santa faces the way he flies. */
+.holiday-sleigh-facing {
+  position: absolute;
+  inset: 0;
+}
+
+.holiday-sleigh-rtl .holiday-sleigh-facing {
+  transform: scaleX(-1);
+}
+
+/* The glow lives on the artwork, which never changes during a flight, so it is drawn once and only moved. */
 .holiday-sleigh svg {
-  filter: blur(1.3px) drop-shadow(0 0 6px rgba(150, 180, 210, 0.25));
+  filter: blur(var(--sleigh-blur, 1.3px)) drop-shadow(0 0 6px rgba(150, 180, 210, 0.25));
+}
+
+/* The stardust trail reaches ~1.5 sleigh-widths behind Santa, so each flight starts and ends
+   far enough off screen that nothing is left parked at the edge. */
+@keyframes holidaySleighLTR {
+  from { transform: translate3d(-110%, 0, 0) rotate(var(--sleigh-tilt, 0deg)); }
+  to { transform: translate3d(calc(100vw + 170%), var(--sleigh-climb, 0vh), 0) rotate(var(--sleigh-tilt, 0deg)); }
+}
+
+@keyframes holidaySleighRTL {
+  from { transform: translate3d(100vw, 0, 0) rotate(var(--sleigh-tilt, 0deg)); }
+  to { transform: translate3d(-280%, var(--sleigh-climb, 0vh), 0) rotate(var(--sleigh-tilt, 0deg)); }
 }
 
 /* The reindeer gallop: front and back legs swing against each other from the hip.
@@ -1332,14 +1357,6 @@ textarea:focus-visible {
   50% { transform: rotate(-22deg); }
 }
 
-.holiday-sleigh-ambient {
-  animation: holidaySleighAmbient 75s linear 18s infinite;
-}
-
-.holiday-sleigh-once {
-  animation: holidaySleighOnce 7s ease-in-out forwards;
-}
-
 .holiday-sleigh-bob {
   position: absolute;
   inset: 0;
@@ -1361,21 +1378,6 @@ textarea:focus-visible {
   -webkit-mask-image: linear-gradient(to left, #000, transparent);
   mask-image: linear-gradient(to left, #000, transparent);
   opacity: 0.22;
-}
-
-/* The stardust trail reaches ~1.5 sleigh-widths behind Santa, so he travels 190% past
-   the right edge and then fades, leaving nothing parked on screen between flybys. */
-/* A slower crossing than before: far-off things seem to drift rather than zoom. */
-@keyframes holidaySleighAmbient {
-  0% { transform: translateX(-140%); opacity: 1; }
-  18% { transform: translateX(calc(100vw + 190%)); opacity: 1; }
-  18.5%, 100% { transform: translateX(calc(100vw + 190%)); opacity: 0; }
-}
-
-@keyframes holidaySleighOnce {
-  0% { transform: translateX(-140%); opacity: 1; }
-  97% { opacity: 1; }
-  100% { transform: translateX(calc(100vw + 190%)); opacity: 0; }
 }
 
 @keyframes holidaySleighBob {
