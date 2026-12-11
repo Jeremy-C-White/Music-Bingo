@@ -200,14 +200,29 @@ export function PineTreeline({ className = '' }: { className?: string }) {
 // Santa's sleigh fly-by
 // ---------------------------------------------------------------------------
 
-function Reindeer({ x }: { x: number }) {
+/** Each leg swings from its hip; `delay` keeps the three reindeer out of step. */
+function Reindeer({ x, delay }: { x: number; delay: number }) {
+  const leg = (hipX: number, hipY: number, footX: number, footY: number, kind: string, offset: number) => (
+    <path
+      d={`M${hipX} ${hipY} L${footX} ${footY}`}
+      className={`holiday-reindeer-leg ${kind}`}
+      // The hip is the top corner of the leg's own box: top-left when the foot points forward, top-right when back.
+      style={{ transformOrigin: footX > hipX ? '0 0' : '100% 0', animationDelay: `${-(delay + offset)}s` }}
+      fill="none"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+    />
+  );
   return (
     <g transform={`translate(${x} 0)`}>
       <ellipse cx="20" cy="31" rx="15" ry="6.5" />
       <path d="M30 28 L37 16 L42 18 L36 31 Z" />
       <ellipse cx="43" cy="15" rx="6.5" ry="3.6" transform="rotate(-12 43 15)" />
       <path d="M39 12 L35 3 M37 7 L32 5 M42 12 L43 2 M43 6 L47 3" fill="none" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M29 35 L39 41 M26 36 L33 45 M11 35 L2 40 M14 36 L8 45" fill="none" strokeWidth="2.6" strokeLinecap="round" />
+      {leg(29, 34, 34, 45, 'holiday-reindeer-leg-front', 0)}
+      {leg(26, 35, 29, 46, 'holiday-reindeer-leg-front', 0.07)}
+      {leg(12, 34, 7, 45, 'holiday-reindeer-leg-back', 0)}
+      {leg(15, 35, 11, 46, 'holiday-reindeer-leg-back', 0.07)}
       <path d="M5 29 L1 25" fill="none" strokeWidth="2" strokeLinecap="round" />
     </g>
   );
@@ -227,15 +242,15 @@ function SleighArt() {
       <path d="M44 24 L112 24 Q122 24 120 32 L114 44 L60 44 Q46 44 44 32 Z" />
       <path d="M38 52 L118 52 Q132 52 128 40" fill="none" strokeWidth="3" strokeLinecap="round" />
       <path d="M60 44 L56 52 M100 44 L104 52" fill="none" strokeWidth="2.4" />
-      <Reindeer x={170} />
-      <Reindeer x={216} />
-      <Reindeer x={262} />
+      <Reindeer x={170} delay={0.2} />
+      <Reindeer x={216} delay={0.1} />
+      <Reindeer x={262} delay={0} />
     </svg>
   );
 }
 
 /**
- * A faint, distant sleigh silhouette that glides across the sky every so often. Changing
+ * A soft, shadowy sleigh silhouette that glides across the sky every so often. Changing
  * `burstKey` sends an extra one right away (used for winner moments).
  */
 export function SleighFlyby({ burstKey }: { burstKey?: string | null }) {

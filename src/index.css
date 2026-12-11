@@ -1273,14 +1273,14 @@ textarea:focus-visible {
   mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
 }
 
-/* Small and dusky, like a silhouette far off in the night sky, so it never competes with the stage. */
+/* A small, soft-edged shadow drifting across the night sky, so it never competes with the stage. */
 .holiday-sleigh {
   position: absolute;
   top: 30%;
   left: 0;
   height: 19%;
   min-height: 28px;
-  color: #6f8aa3;
+  color: #3f5568;
   aspect-ratio: 310 / 64;
   transform: translateX(-140%);
   will-change: transform, opacity;
@@ -1288,7 +1288,29 @@ textarea:focus-visible {
 
 /* The glow lives on the artwork, which never changes, so it is drawn once and only moved. */
 .holiday-sleigh svg {
-  filter: drop-shadow(0 0 3px rgba(190, 215, 255, 0.35));
+  filter: blur(1.3px) drop-shadow(0 0 6px rgba(150, 180, 210, 0.25));
+}
+
+/* The reindeer gallop: front and back legs swing against each other from the hip.
+   transform-origin is set per leg, relative to the leg's own box. */
+.holiday-reindeer-leg {
+  transform-box: fill-box;
+  animation: holidayGallopFront 0.46s ease-in-out infinite;
+}
+
+.holiday-reindeer-leg-back {
+  animation-name: holidayGallopBack;
+}
+
+@keyframes holidayGallopFront {
+  0%, 100% { transform: rotate(-38deg); }
+  50% { transform: rotate(24deg); }
+}
+
+/* Opposite phase to the front legs: stretched out, then gathered under the body. */
+@keyframes holidayGallopBack {
+  0%, 100% { transform: rotate(36deg); }
+  50% { transform: rotate(-22deg); }
 }
 
 .holiday-sleigh-ambient {
@@ -1303,7 +1325,7 @@ textarea:focus-visible {
   position: absolute;
   inset: 0;
   will-change: transform;
-  opacity: 0.7;
+  opacity: 0.85;
   animation: holidaySleighBob 1.6s ease-in-out infinite;
 }
 
@@ -1319,7 +1341,7 @@ textarea:focus-visible {
     radial-gradient(circle, rgba(255, 230, 170, 0.7) 0 0.8px, transparent 1.3px) 9px 5px / 23px 13px;
   -webkit-mask-image: linear-gradient(to left, #000, transparent);
   mask-image: linear-gradient(to left, #000, transparent);
-  opacity: 0.35;
+  opacity: 0.22;
 }
 
 /* The stardust trail reaches ~1.5 sleigh-widths behind Santa, so he travels 190% past
@@ -1439,5 +1461,6 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .holiday-bar-tinsel::after { animation: none; }
   .holiday-sleigh { display: none; }
+  .holiday-reindeer-leg { animation: none; }
   .holiday-big-star, .holiday-wreath-light { animation: none !important; }
 }
