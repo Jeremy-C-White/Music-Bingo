@@ -1446,22 +1446,31 @@ textarea:focus-visible {
 }
 
 /* Tinsel Rush: shimmering gold tinsel strands */
-.holiday-bar-tinsel {
+/* Ribbon bars: satin gift ribbon with a soft sheen down the middle, darker sides, a thin
+   contrasting stripe along each edge and a V-notched cut end at the top. The bars take turns
+   in four ribbons: red, green, silver and gold. */
+.holiday-bar-ribbon {
+  --r-base: #c8203a; --r-dark: #7e1022; --r-light: #ff7d8f; --r-edge: #f3c654; --r-glow: 230, 50, 70;
   background:
-    linear-gradient(to top, rgba(0, 0, 0, 0.18), transparent 60%),
-    repeating-linear-gradient(90deg, #f5c542 0 2px, #fff3b0 2px 3px, #d99a2b 3px 5px, #ffe27a 5px 6px);
-  background-size: 100% 100%, 100% 100%;
-  box-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+    linear-gradient(to top, rgba(0, 0, 0, 0.2), transparent 55%),
+    linear-gradient(90deg,
+      var(--r-edge) 0 9%, var(--r-dark) 9% 16%, var(--r-base) 26%, var(--r-light) 47%,
+      var(--r-base) 66%, var(--r-dark) 84% 91%, var(--r-edge) 91% 100%);
+  box-shadow: 0 0 9px rgba(var(--r-glow), 0.3);
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, 50% min(7px, 30%), 100% 0, 100% 100%, 0 100%);
   position: relative;
 }
+.holiday-ribbon-green { --r-base: #1f8f4e; --r-dark: #0f5a2f; --r-light: #6fdc9e; --r-edge: #f4f7f2; --r-glow: 61, 200, 120; }
+.holiday-ribbon-silver { --r-base: #c3cad6; --r-dark: #8790a2; --r-light: #ffffff; --r-edge: #d6283f; --r-glow: 220, 228, 240; }
+.holiday-ribbon-gold { --r-base: #d9a531; --r-dark: #9a6c16; --r-light: #ffe9a3; --r-edge: #fff6dc; --r-glow: 255, 200, 90; }
 
-/* The glint is a highlight that fades in and out (opacity only, so nothing is redrawn). */
-.holiday-bar-tinsel::after {
+/* The satin gleam is a highlight that fades in and out (opacity only, so nothing is redrawn). */
+.holiday-bar-ribbon::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(to top, transparent, rgba(255, 250, 220, 0.45));
+  background: linear-gradient(to top, transparent 20%, rgba(255, 255, 255, 0.35));
   opacity: 0;
   will-change: opacity;
   animation: holidayTinselGlint 2.4s ease-in-out infinite;
@@ -1473,7 +1482,7 @@ textarea:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holiday-bar-tinsel::after { animation: none; }
+  .holiday-bar-ribbon::after { animation: none; }
   .holiday-sleigh { display: none; }
   .holiday-reindeer-leg { animation: none; }
   .holiday-big-star, .holiday-wreath-light { animation: none !important; }

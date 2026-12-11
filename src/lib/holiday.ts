@@ -79,7 +79,7 @@ const HOLIDAY_ROUNDS: HolidayWave[][] = [
   [
     { mode: 'bars', barClass: 'holiday-bar-snow', snowBurst: true }, // Snowy Dancefloor: snow-globe burst
     { mode: 'garland' },                                             // Candy Cane Lane: light-up garland
-    { mode: 'bars', barClass: 'holiday-bar-tinsel' },                // Tinsel Rush: gold tinsel
+    { mode: 'bars', barClass: 'holiday-bar-ribbon' },                // Tinsel Rush: satin gift ribbons
     { mode: 'ribbon' },                                              // Northern Lights: aurora ribbon
     { mode: 'bars', barClass: 'holiday-bar-tree' },                  // Starlit Finale: Christmas tree equalizer
   ],
@@ -102,7 +102,10 @@ export function getWaveMode(holiday: boolean, themeIndex: number, sceneIndex: nu
 
 export function getHolidayBarClass(themeIndex: number, sceneIndex: number, barIndex: number): string {
   const base = holidayWave(themeIndex, sceneIndex)?.barClass ?? 'holiday-bar-candy';
-  return base === 'holiday-bar-candy' ? (barIndex % 2 ? 'holiday-bar-green' : 'holiday-bar-red') : base;
+  if (base === 'holiday-bar-candy') return barIndex % 2 ? 'holiday-bar-green' : 'holiday-bar-red';
+  // Ribbons take turns along the row: red, green, silver, gold.
+  if (base === 'holiday-bar-ribbon') return `${base} ${['', 'holiday-ribbon-green', 'holiday-ribbon-silver', 'holiday-ribbon-gold'][barIndex % 4]}`;
+  return base;
 }
 
 /** Whether the bars throw snow puffs off their tops on big beats. */
