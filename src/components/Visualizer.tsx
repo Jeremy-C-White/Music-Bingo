@@ -1214,7 +1214,11 @@ export default function Visualizer() {
             {/* Compact visualizer and countdown zone */}
             <div className="relative z-20 flex-none rounded-2xl lg:rounded-3xl border border-white/10 bg-black/25 px-3 sm:px-5 pt-2 sm:pt-3 pb-3 sm:pb-4">
               <div className="relative w-full h-[clamp(64px,12vh,132px)] mb-2 sm:mb-3 overflow-hidden">
-                <div className="mb-visualizer-sweep absolute inset-y-0 left-0 z-20 w-1/4 bg-gradient-to-r from-transparent via-white/20 to-transparent blur-md pointer-events-none" />
+                <div
+                  className="mb-visualizer-sweep absolute inset-y-0 left-0 z-20 w-1/4 pointer-events-none"
+                  // A soft oval glow that fades out on every side, so the sweep never shows a hard edge.
+                  style={{ background: 'radial-gradient(ellipse 50% 55% at 50% 62%, rgba(255,255,255,0.22), rgba(255,255,255,0.08) 55%, transparent 75%)' }}
+                />
                 <div className={`absolute inset-0 flex items-end justify-center w-full px-1 gap-1 sm:gap-1.5 transition-opacity ${['bars', 'bars', 'dots', 'ribbon', 'bars'][themeIndex] === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-100' : 'opacity-0'}`}>
                   {Array.from({ length: 32 }).map((_, i) => (
                     <div
