@@ -739,10 +739,10 @@ export default function Visualizer() {
 
       {!gameState?.started && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-transparent overflow-hidden">
-          
+          {holiday && <PineTreeline className="!h-[16%] opacity-75" />}
           <div className="w-full max-w-[900px] flex flex-col items-center animate-[fadeIn_0.6s_ease-out] z-10 mt-10">
             {/* Integrated Logo Section */}
-            <div className={`relative flex flex-col items-center justify-center w-full mt-16 sm:mt-20 animate-[logoFloat_4s_ease-in-out_infinite] ${holiday ? "mb-20" : "mb-12"}`}>
+            <div className={`relative flex flex-col items-center justify-center w-full mt-16 sm:mt-20 animate-[logoFloat_4s_ease-in-out_infinite] ${holiday ? "mb-14" : "mb-12"}`}>
               
               {holiday ? (
                 <Wreath className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] h-[360px] md:w-[540px] md:h-[540px]" />
