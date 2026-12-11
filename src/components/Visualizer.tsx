@@ -421,14 +421,8 @@ export default function Visualizer() {
     
     analyserRef.current.getByteFrequencyData(dataArrayRef.current);
     
-    let bassEnergy = 0;
-    for (let b = 0; b < 4; b++) bassEnergy += (dataArrayRef.current[b] || 0) / 255;
-    const bassAvg = bassEnergy / 4;
-    
-    document.body.style.setProperty('--bass', bassAvg.toFixed(3));
-    document.body.style.setProperty('--bass-scale', (1 + bassAvg * 0.045).toFixed(3));
-    document.body.style.setProperty('--bass-glow', (0.30 + bassAvg * 0.55).toFixed(3));
-    document.body.style.setProperty('--bass-light', (0.55 + bassAvg * 0.45).toFixed(3));
+    // No per-frame CSS variables here: the stage pins its own --bass-* values, so writing them
+    // on <body> changed nothing on screen but made the browser restyle the whole page every frame.
     
     const currentThemeIndex = themeIndexRef.current;
     const waveMode = getWaveMode(isHolidayActive(), currentThemeIndex, sceneIndexRef.current);
@@ -868,7 +862,8 @@ export default function Visualizer() {
         @keyframes mbReadyGlow { 0%,100% { opacity: .42; transform: scale(.9) rotate(-3deg); } 50% { opacity: .72; transform: scale(1.08) rotate(3deg); } }
 
         .mb-ambient { animation: mbAmbientDrift 20s ease-in-out infinite alternate; }
-        .mb-spotlight { transform-origin: 50% 0%; mix-blend-mode: screen; filter: blur(18px); opacity: var(--bass-light, .55); }
+        /* Soft-edged by their gradient, not a blur filter, so moving them costs almost nothing. */
+        .mb-spotlight { transform-origin: 50% 0%; will-change: transform; opacity: var(--bass-light, .55); }
         .mb-spotlight-one { animation: mbSpotlightOne 9s ease-in-out infinite alternate; }
         .mb-spotlight-two { animation: mbSpotlightTwo 12s ease-in-out infinite alternate; }
         .mb-spotlight-three { animation: mbSpotlightThree 14s ease-in-out infinite alternate; }
@@ -905,14 +900,16 @@ export default function Visualizer() {
 
       {/* Four independent, theme-colored moving spotlights */}
       <div className="fixed inset-0 z-[2] pointer-events-none overflow-hidden">
-        <div className="mb-spotlight mb-spotlight-one absolute -top-[22%] left-[7%] w-[12vw] min-w-[110px] h-[155vh]" style={{ background: `linear-gradient(to bottom, rgba(${theme.ar}, .42), transparent 76%)` }} />
-        <div className="mb-spotlight mb-spotlight-two absolute -top-[22%] right-[7%] w-[12vw] min-w-[110px] h-[155vh]" style={{ background: `linear-gradient(to bottom, rgba(${theme.br}, .42), transparent 76%)` }} />
-        <div className="mb-spotlight mb-spotlight-three absolute -top-[24%] left-[37%] w-[10vw] min-w-[90px] h-[150vh]" style={{ background: `linear-gradient(to bottom, rgba(${theme.cr}, .30), transparent 72%)` }} />
-        <div className="mb-spotlight mb-spotlight-four absolute -top-[24%] right-[35%] w-[10vw] min-w-[90px] h-[150vh]" style={{ background: `linear-gradient(to bottom, rgba(${theme.ar}, .26), transparent 72%)` }} />
+        <div className="mb-spotlight mb-spotlight-one absolute -top-[22%] left-[7%] w-[12vw] min-w-[110px] h-[155vh]" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, rgba(${theme.ar}, .42), transparent 76%)` }} />
+        <div className="mb-spotlight mb-spotlight-two absolute -top-[22%] right-[7%] w-[12vw] min-w-[110px] h-[155vh]" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, rgba(${theme.br}, .42), transparent 76%)` }} />
+        <div className="mb-spotlight mb-spotlight-three absolute -top-[24%] left-[37%] w-[10vw] min-w-[90px] h-[150vh]" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, rgba(${theme.cr}, .30), transparent 72%)` }} />
+        <div className="mb-spotlight mb-spotlight-four absolute -top-[24%] right-[35%] w-[10vw] min-w-[90px] h-[150vh]" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, rgba(${theme.ar}, .26), transparent 72%)` }} />
       </div>
 
       {/* Venue light rig and a low, receding dance floor add depth without competing with the content. */}
-      {holiday && <HolidayBackdrop lights={false} />}
+      {/* During a game the snow falls in front of the panel instead; snow moving behind its
+          frosted glass made the browser re-blur most of the screen every frame. */}
+      {holiday && <HolidayBackdrop lights={false} snow={!gameState?.started} />}
       {/* Snow in front of the game panel, whose frosted glass blurs away the background snow. */}
       {holiday && gameState?.started && <Snowfall className="z-[12]" flakes={FOREGROUND_FLAKES} />}
       {holiday && <SleighFlyby burstKey={winnerCount > 0 ? `winner-${winnerCount}` : null} />}
@@ -1003,7 +1000,9 @@ export default function Visualizer() {
 
       {gameState?.started && (
         <div className="absolute inset-0 z-10 p-2 sm:p-4 lg:p-6 transition-all">
-          <div className="h-full min-h-0 bg-[var(--c-0e1226)]/68 backdrop-blur-xl border border-white/10 rounded-3xl lg:rounded-[36px] p-[clamp(12px,2vw,28px)] flex flex-col shadow-2xl relative overflow-hidden">
+          {/* Slightly more solid instead of a live backdrop blur: everything that moves behind a
+              blurred panel makes the browser re-blur most of the screen every frame. */}
+          <div className="h-full min-h-0 bg-[var(--c-0e1226)]/80 border border-white/10 rounded-3xl lg:rounded-[36px] p-[clamp(12px,2vw,28px)] flex flex-col shadow-2xl relative overflow-hidden">
 
             {/* Per-track scene personalities. The scene changes every track and the palette every five tracks. */}
             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">

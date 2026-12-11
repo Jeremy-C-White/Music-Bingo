@@ -145,18 +145,20 @@ export function Wreath({ className = '' }: { className?: string }) {
             ))}
           </g>
         ))}
-        {WREATH_LIGHTS.map((light, i) => (
-          <circle
-            key={i}
-            className="holiday-wreath-light"
-            cx={light.x}
-            cy={light.y}
-            r="3.4"
-            fill={light.color}
-            style={{ filter: `drop-shadow(0 0 6px ${light.color})`, animationDelay: `${light.delay}s` }}
-          />
-        ))}
       </svg>
+      {/* Twinkling lights sit in their own layer so a twinkle never redraws the whole wreath. */}
+      {WREATH_LIGHTS.map((light, i) => (
+        <span
+          key={i}
+          className="holiday-wreath-light"
+          style={{
+            left: `${(light.x / 400) * 100}%`,
+            top: `${(light.y / 400) * 100}%`,
+            background: `radial-gradient(circle, #fff 0 14%, ${light.color} 30%, color-mix(in srgb, ${light.color} 35%, transparent) 48%, transparent 70%)`,
+            animationDelay: `${light.delay}s`,
+          }}
+        />
+      ))}
       <Bow className="absolute left-1/2 bottom-[4%] w-[24%] -translate-x-1/2 drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)]" />
     </div>
   );

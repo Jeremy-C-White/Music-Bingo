@@ -118,11 +118,11 @@ export function SnowBank({ className = 'z-[3]' }: { className?: string }) {
 }
 
 /** Everything a page needs for the festive backdrop. */
-export function HolidayBackdrop({ lights = true }: { lights?: boolean }) {
+export function HolidayBackdrop({ lights = true, snow = true }: { lights?: boolean; snow?: boolean }) {
   return (
     <>
       <SnowBank />
-      <Snowfall />
+      {snow && <Snowfall />}
       {lights && <StringLights />}
     </>
   );

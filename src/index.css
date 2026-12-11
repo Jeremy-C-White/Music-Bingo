@@ -1221,10 +1221,11 @@ textarea:focus-visible {
   background: #2d4a38;
 }
 
+/* Opacity only: the browser can fade these without redrawing anything. */
 @keyframes holidayTwinkle {
-  0%, 100% { opacity: 1; filter: brightness(1.1); }
-  45% { opacity: 0.45; filter: brightness(0.7); }
-  60% { opacity: 1; filter: brightness(1.25); }
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.4; }
+  60% { opacity: 0.95; }
 }
 
 .holiday-snowbank {
@@ -1256,6 +1257,13 @@ textarea:focus-visible {
 /* ---------- Holiday stage extras ---------- */
 
 .holiday-wreath-light {
+  position: absolute;
+  width: 6%;
+  height: 6%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: opacity;
   animation: holidayTwinkle 2.2s ease-in-out infinite;
 }
 
@@ -1273,6 +1281,11 @@ textarea:focus-visible {
   min-height: 46px;
   aspect-ratio: 310 / 64;
   transform: translateX(-140%);
+  will-change: transform, opacity;
+}
+
+/* The glow lives on the artwork, which never changes, so it is drawn once and only moved. */
+.holiday-sleigh svg {
   filter: drop-shadow(0 0 6px rgba(255, 231, 163, 0.9)) drop-shadow(0 0 18px rgba(255, 209, 102, 0.55));
 }
 
@@ -1287,6 +1300,7 @@ textarea:focus-visible {
 .holiday-sleigh-bob {
   position: absolute;
   inset: 0;
+  will-change: transform;
   animation: holidaySleighBob 1.6s ease-in-out infinite;
 }
 
@@ -1325,6 +1339,7 @@ textarea:focus-visible {
 }
 
 .holiday-big-star {
+  will-change: transform, opacity;
   animation: holidayStarPulse 4.5s ease-in-out infinite;
 }
 
@@ -1397,16 +1412,28 @@ textarea:focus-visible {
     repeating-linear-gradient(90deg, #f5c542 0 2px, #fff3b0 2px 3px, #d99a2b 3px 5px, #ffe27a 5px 6px);
   background-size: 100% 100%, 100% 100%;
   box-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+  position: relative;
+}
+
+/* The glint is a highlight that fades in and out (opacity only, so nothing is redrawn). */
+.holiday-bar-tinsel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, transparent, rgba(255, 250, 220, 0.45));
+  opacity: 0;
+  will-change: opacity;
   animation: holidayTinselGlint 2.4s ease-in-out infinite;
 }
 
 @keyframes holidayTinselGlint {
-  0%, 100% { filter: brightness(0.95); }
-  50% { filter: brightness(1.25); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holiday-bar-tinsel { animation: none; }
+  .holiday-bar-tinsel::after { animation: none; }
   .holiday-sleigh { display: none; }
   .holiday-big-star, .holiday-wreath-light { animation: none !important; }
 }
