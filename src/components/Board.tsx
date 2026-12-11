@@ -166,9 +166,10 @@ export default function Board() {
   const toggleEmojiPicker = () => {
     if (!showEmojiPicker && reactButtonRef.current) {
       const rect = reactButtonRef.current.getBoundingClientRect();
+      // Line the picker up with the button, but keep its 280px width on screen (phones put React on the left).
       setPickerCoords({
         top: rect.bottom + 8,
-        right: window.innerWidth - rect.right,
+        right: Math.max(12, Math.min(window.innerWidth - rect.right, window.innerWidth - 280 - 12)),
       });
     }
     setShowEmojiPicker((prev) => !prev);
@@ -561,13 +562,13 @@ export default function Board() {
                     onClick={() => setShowEmojiPicker(false)}
                   />
                   <div
-                    style={{ top: `${pickerCoords.top}px`, right: `${pickerCoords.right}px` }}
-                    className={`animate-pop-in fixed z-[9999] w-[280px] rounded-[24px] p-5 ${floatingGlass}`}
+                    style={{ top: `${pickerCoords.top}px`, right: `${pickerCoords.right}px`, maxHeight: `calc(100dvh - ${pickerCoords.top + 12}px)` }}
+                    className={`animate-pop-in fixed z-[9999] w-[280px] rounded-[24px] p-5 flex flex-col ${floatingGlass}`}
                   >
                     <div className="pointer-events-none absolute inset-0 rounded-[24px] bg-[var(--c-070b16)]/80" />
                     <div className="pointer-events-none absolute inset-0 rounded-[24px] bg-[linear-gradient(135deg,rgba(255,255,255,0.16),transparent_30%,transparent_70%,rgba(255,255,255,0.12))]" />
 
-                    <div className="relative z-10 flex flex-col gap-4">
+                    <div className="relative z-10 flex flex-col gap-4 min-h-0 overflow-y-auto overscroll-contain -mr-2 pr-2">
                       {emojiGroups.map((group) => (
                         <div key={group.label}>
                           <div className="mb-2 ml-1 text-[11px] font-black uppercase tracking-[0.24em] text-white/75 drop-shadow-md">

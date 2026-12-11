@@ -59,7 +59,8 @@ export const HOLIDAY_EMOJI_GROUPS = [
   { label: 'Festive', emojis: ['🎄', '🎅', '⛄', '🦌'] },
   { label: 'Cheer', emojis: ['🔔', '🎁', '✨', '🥳'] },
   { label: 'Cozy', emojis: ['☕', '🍪', '🧦', '❄️'] },
-  { label: 'Status', emojis: ['👀', '😤', '🧠', '🏆'] },
+  // Every classic reaction stays available in holiday mode too.
+  ...CLASSIC_EMOJI_GROUPS,
 ];
 
 /** Instrumental lobby music for the Holiday Edition (found through iTunes previews). */

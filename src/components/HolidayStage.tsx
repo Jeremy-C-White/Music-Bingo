@@ -173,15 +173,16 @@ function treeTile(fill: string, snow: string) {
       <polygon points="${t(0, 150)} ${t(22, 112)} ${t(44, 150)}" fill="${fill}"/>
       <polygon points="${t(4, 122)} ${t(22, 82)} ${t(40, 122)}" fill="${fill}"/>
       <polygon points="${t(8, 94)} ${t(22, 52)} ${t(36, 94)}" fill="${fill}"/>
-      <polyline points="${t(13, 82)} ${t(22, 52)} ${t(31, 82)}" fill="none" stroke="${snow}" stroke-width="${3 * scale}" stroke-linejoin="round"/>
-      <polyline points="${t(9, 108)} ${t(22, 82)} ${t(35, 108)}" fill="none" stroke="${snow}" stroke-width="${2.5 * scale}" stroke-linejoin="round" opacity=".8"/>`;
+      <path d="M${t(22, 52)} L${t(31, 72)} Q${t(28, 69)} ${t(26, 73)} Q${t(23, 69)} ${t(20, 73)} Q${t(17, 69)} ${t(13, 72)} Z" fill="${snow}"/>
+      <path d="M${t(22, 82)} L${t(30, 98)} Q${t(26, 95)} ${t(22, 99)} Q${t(18, 95)} ${t(14, 98)} Z" fill="${snow}" opacity=".6"/>`;
   };
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'>${tree(6, 0.78)}${tree(48, 1)}${tree(104, 0.62)}${tree(142, 0.9)}${tree(186, 0.7)}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-const FAR_TREES = treeTile('#123a27', 'rgba(255,255,255,0.55)');
-const NEAR_TREES = treeTile('#061810', 'rgba(255,255,255,0.85)');
+// Soft, low-contrast snow caps (no hard outlines) so the trees sit quietly in the background.
+const FAR_TREES = treeTile('#15402b', 'rgba(235,245,240,0.22)');
+const NEAR_TREES = treeTile('#0b2418', 'rgba(235,245,240,0.32)');
 
 export function PineTreeline({ className = '' }: { className?: string }) {
   return (
