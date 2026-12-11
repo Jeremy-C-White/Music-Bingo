@@ -414,6 +414,11 @@ export default function Visualizer() {
   // Jingle bells: sparkles that pop off a bell when it rings on a loud peak.
   const bellSparklesRef = useRef<{ x: number; y: number; life: number; size: number }[]>([]);
   const bellPrevRef = useRef<number[]>([]);
+  // Each bell keeps its own swing phase and an eased swing size, so a change in loudness
+  // changes how far a bell swings gradually, never with a sudden lurch.
+  const bellPhaseRef = useRef<number[]>([]);
+  const bellAmpRef = useRef<number[]>([]);
+  const bellLastTimeRef = useRef(0);
 
   const draw = () => {
     requestAnimationFrame(draw);
@@ -595,13 +600,22 @@ export default function Visualizer() {
         const H = Math.min(ch * 0.58, 42);
         const bw = H * 0.95;
         const sparkles = bellSparklesRef.current;
+        // Real elapsed time, so the sway is the same speed on every screen (capped after a pause).
+        const nowMs = performance.now();
+        const dt = Math.min(0.05, (nowMs - (bellLastTimeRef.current || nowMs)) / 1000);
+        bellLastTimeRef.current = nowMs;
         for (let b = 0; b < count; b++) {
           const lvl = Math.min(1, levels[b] * 1.1);
           // Keep a swinging bell's full width inside the area at both ends.
           const pad = bw * 0.75;
           const px = pad + ((cw - pad * 2) / count) * (b + 0.5);
           const py = Math.max(4, ch * 0.06);
-          const angle = Math.sin(t * (3 + lvl * 4) + b * 0.7) * (0.1 + lvl * 0.32);
+          // A slow, steady sway (about 2 to 2.6 seconds per swing), a little quicker when loud.
+          const phase = (bellPhaseRef.current[b] ?? b * 0.7) + dt * (2.4 + lvl * 0.8);
+          bellPhaseRef.current[b] = phase;
+          const amp = (bellAmpRef.current[b] ?? 0.1) + ((0.08 + lvl * 0.26) - (bellAmpRef.current[b] ?? 0.1)) * 0.05;
+          bellAmpRef.current[b] = amp;
+          const angle = Math.sin(phase) * amp;
           const top = 9;
           ctx.save();
           ctx.translate(px, py);
