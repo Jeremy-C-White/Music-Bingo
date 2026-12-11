@@ -1273,12 +1273,14 @@ textarea:focus-visible {
   mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
 }
 
+/* Small and dusky, like a silhouette far off in the night sky, so it never competes with the stage. */
 .holiday-sleigh {
   position: absolute;
-  top: 34%;
+  top: 30%;
   left: 0;
-  height: 32%;
-  min-height: 46px;
+  height: 19%;
+  min-height: 28px;
+  color: #6f8aa3;
   aspect-ratio: 310 / 64;
   transform: translateX(-140%);
   will-change: transform, opacity;
@@ -1286,7 +1288,7 @@ textarea:focus-visible {
 
 /* The glow lives on the artwork, which never changes, so it is drawn once and only moved. */
 .holiday-sleigh svg {
-  filter: drop-shadow(0 0 6px rgba(255, 231, 163, 0.9)) drop-shadow(0 0 18px rgba(255, 209, 102, 0.55));
+  filter: drop-shadow(0 0 3px rgba(190, 215, 255, 0.35));
 }
 
 .holiday-sleigh-ambient {
@@ -1301,6 +1303,7 @@ textarea:focus-visible {
   position: absolute;
   inset: 0;
   will-change: transform;
+  opacity: 0.7;
   animation: holidaySleighBob 1.6s ease-in-out infinite;
 }
 
@@ -1312,19 +1315,20 @@ textarea:focus-visible {
   width: 160%;
   height: 40%;
   background:
-    radial-gradient(circle, rgba(255, 246, 214, 0.95) 0 1.4px, transparent 2px) 0 0 / 18px 11px,
-    radial-gradient(circle, rgba(255, 209, 102, 0.8) 0 1px, transparent 1.6px) 9px 5px / 23px 13px;
+    radial-gradient(circle, rgba(225, 235, 255, 0.9) 0 1px, transparent 1.5px) 0 0 / 18px 11px,
+    radial-gradient(circle, rgba(255, 230, 170, 0.7) 0 0.8px, transparent 1.3px) 9px 5px / 23px 13px;
   -webkit-mask-image: linear-gradient(to left, #000, transparent);
   mask-image: linear-gradient(to left, #000, transparent);
-  opacity: 0.85;
+  opacity: 0.35;
 }
 
 /* The stardust trail reaches ~1.5 sleigh-widths behind Santa, so he travels 190% past
    the right edge and then fades, leaving nothing parked on screen between flybys. */
+/* A slower crossing than before: far-off things seem to drift rather than zoom. */
 @keyframes holidaySleighAmbient {
   0% { transform: translateX(-140%); opacity: 1; }
-  13% { transform: translateX(calc(100vw + 190%)); opacity: 1; }
-  13.5%, 100% { transform: translateX(calc(100vw + 190%)); opacity: 0; }
+  18% { transform: translateX(calc(100vw + 190%)); opacity: 1; }
+  18.5%, 100% { transform: translateX(calc(100vw + 190%)); opacity: 0; }
 }
 
 @keyframes holidaySleighOnce {

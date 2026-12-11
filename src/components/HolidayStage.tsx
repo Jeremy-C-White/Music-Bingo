@@ -215,7 +215,7 @@ function Reindeer({ x }: { x: number }) {
 
 function SleighArt() {
   return (
-    <svg viewBox="0 0 310 64" className="w-full h-full overflow-visible" fill="#ffe7a3" stroke="#ffe7a3">
+    <svg viewBox="0 0 310 64" className="w-full h-full overflow-visible" fill="currentColor" stroke="currentColor">
       {/* reins */}
       <path d="M118 30 C150 28 170 24 190 26 S 240 24 262 22" fill="none" strokeWidth="1.2" opacity="0.8" />
       {/* sleigh, sack and Santa */}
@@ -235,7 +235,7 @@ function SleighArt() {
 }
 
 /**
- * A glowing sleigh that glides across the stage every so often. Changing
+ * A faint, distant sleigh silhouette that glides across the sky every so often. Changing
  * `burstKey` sends an extra one right away (used for winner moments).
  */
 export function SleighFlyby({ burstKey }: { burstKey?: string | null }) {
