@@ -7,7 +7,7 @@ import { splitSong, getSongFact, getSongTeaser } from '../lib/data';
 import { lookupPreview } from '../lib/itunes';
 import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type, Flame, PartyPopper, Sparkles, TreePine, Snowflake, Gift } from 'lucide-react';
 import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG, getWaveMode, getHolidayBarClass, hasSnowBurst, AURORA_RGB } from '../lib/holiday';
-import { HolidayBackdrop, StringLights, useHoliday } from './Holiday';
+import { HolidayBackdrop, StringLights, Snowfall, FOREGROUND_FLAKES, useHoliday } from './Holiday';
 import { GiftPaper, GiftRibbons, Bow, giftStyle, Wreath, PineTreeline, SleighFlyby, GlowingStar } from './HolidayStage';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
 
@@ -913,6 +913,8 @@ export default function Visualizer() {
 
       {/* Venue light rig and a low, receding dance floor add depth without competing with the content. */}
       {holiday && <HolidayBackdrop lights={false} />}
+      {/* Snow in front of the game panel, whose frosted glass blurs away the background snow. */}
+      {holiday && gameState?.started && <Snowfall className="z-[12]" flakes={FOREGROUND_FLAKES} />}
       {holiday && <SleighFlyby burstKey={winnerCount > 0 ? `winner-${winnerCount}` : null} />}
       {holiday ? <StringLights className="z-[40]" /> : (
       <div className="fixed inset-x-[7%] top-0 z-[4] pointer-events-none h-10 flex items-start justify-around border-t-2 border-white/10">

@@ -29,7 +29,9 @@ export function HolidayProvider({ children }: { children: React.ReactNode }) {
   return <HolidayContext.Provider value={holiday}>{children}</HolidayContext.Provider>;
 }
 
-const FLAKES = Array.from({ length: 64 }, (_, i) => {
+type Flake = { glyph: boolean; left: number; size: number; duration: number; delay: number; sway: number; opacity: number };
+
+const FLAKES: Flake[] = Array.from({ length: 64 }, (_, i) => {
   const glyph = i % 3 === 0;
   return {
     glyph,
@@ -42,11 +44,28 @@ const FLAKES = Array.from({ length: 64 }, (_, i) => {
   };
 });
 
+/**
+ * A lighter layer of bigger flakes for the stage screen. It falls in front of the
+ * frosted-glass game panel, which otherwise blurs the background snow away.
+ */
+export const FOREGROUND_FLAKES: Flake[] = Array.from({ length: 52 }, (_, i) => {
+  const glyph = i % 2 === 0;
+  return {
+    glyph,
+    left: (i * 29 + (i % 5) * 13 + 4) % 100,
+    size: glyph ? 18 + ((i * 7) % 18) : 6 + ((i * 3) % 6),
+    duration: 10 + ((i * 7) % 10),
+    delay: -((i * 2.3) % 21),
+    sway: ((i % 7) - 3) * 18,
+    opacity: 0.6 + ((i * 13) % 35) / 100,
+  };
+});
+
 /** Gentle falling snow behind the page content. */
-export function Snowfall({ className = 'z-[5]' }: { className?: string }) {
+export function Snowfall({ className = 'z-[5]', flakes = FLAKES }: { className?: string; flakes?: Flake[] }) {
   return (
     <div className={`holiday-snow fixed inset-0 pointer-events-none overflow-hidden ${className}`} aria-hidden="true">
-      {FLAKES.map((flake, i) => (
+      {flakes.map((flake, i) => (
         <span
           key={i}
           className={flake.glyph ? 'holiday-flake holiday-flake-glyph' : 'holiday-flake holiday-flake-dot'}
