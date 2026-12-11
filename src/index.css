@@ -1351,6 +1351,45 @@ textarea:focus-visible {
   box-shadow: 0 0 8px rgba(190, 225, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
+/* Snow-globe burst: soft, puffy snow columns (the flakes are drawn on the canvas) */
+.holiday-bar-snow {
+  background:
+    radial-gradient(ellipse 60% 7px at 50% 4px, rgba(255, 255, 255, 0.9) 0 55%, transparent 60%) top / 100% 10px no-repeat,
+    linear-gradient(to top, rgba(190, 220, 245, 0.18), rgba(235, 245, 255, 0.55) 60%, rgba(255, 255, 255, 0.78));
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.16);
+}
+
+/* Christmas tree equalizer: each bar is a decorated pine with a star that glows on loud beats */
+.holiday-bar-tree {
+  position: relative;
+  border-radius: 0 !important;
+  background: none !important;
+  overflow: visible;
+}
+.holiday-bar-tree::after {
+  content: '';
+  position: absolute;
+  inset: 9px 0 0;
+  background:
+    radial-gradient(circle, #ff4a5f 0 1.3px, transparent 1.8px) 2px 6px / 9px 13px,
+    radial-gradient(circle, #ffd166 0 1.2px, transparent 1.7px) 6px 2px / 11px 15px,
+    linear-gradient(to top, #156b3a, #2fbf6c 65%, #4fd884);
+  clip-path: polygon(50% 0, 74% 28%, 62% 28%, 86% 60%, 70% 60%, 100% 100%, 0 100%, 30% 60%, 14% 60%, 38% 28%, 26% 28%);
+}
+.holiday-bar-tree::before {
+  content: '\2605';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%) scale(calc(0.85 + var(--lvl, 0) * 0.45));
+  font-size: 12px;
+  line-height: 1;
+  color: #ffd166;
+  opacity: calc(0.35 + var(--lvl, 0) * 0.65);
+  text-shadow: 0 0 4px rgba(255, 209, 102, 0.9), 0 0 calc(var(--lvl, 0) * 14px) rgba(255, 230, 150, 0.9);
+  z-index: 1;
+}
+
 /* Tinsel Rush: shimmering gold tinsel strands */
 .holiday-bar-tinsel {
   background:

@@ -51,22 +51,44 @@ export type WaveMode = 'bars' | 'dots' | 'ribbon';
 /** Classic stage: the bouncing visualizer follows the colour theme (changes every 5 songs). */
 const CLASSIC_WAVE_MODES: WaveMode[] = ['bars', 'bars', 'dots', 'ribbon', 'bars'];
 
-/** Holiday stage: each scene (changes every song) has its own matching visualizer. */
-const HOLIDAY_SCENE_WAVES: { mode: WaveMode; barClass?: string }[] = [
-  { mode: 'bars', barClass: 'holiday-bar-frost' },   // Snowy Dancefloor
-  { mode: 'bars', barClass: 'holiday-bar-candy' },   // Candy Cane Lane
-  { mode: 'bars', barClass: 'holiday-bar-tinsel' },  // Tinsel Rush
-  { mode: 'ribbon' },                                // Northern Lights (aurora ribbon)
-  { mode: 'dots' },                                  // Starlit Finale (Christmas bulbs)
+/**
+ * Holiday stage: each scene (changes every song) has its own matching visualizer, and
+ * two scenes swap styles each 5-song round so the stage keeps changing all night.
+ */
+type HolidayWave = { mode: WaveMode; barClass?: string; snowBurst?: boolean };
+const HOLIDAY_ROUNDS: HolidayWave[][] = [
+  [
+    { mode: 'bars', barClass: 'holiday-bar-snow', snowBurst: true }, // Snowy Dancefloor: snow-globe burst
+    { mode: 'bars', barClass: 'holiday-bar-candy' },                 // Candy Cane Lane
+    { mode: 'bars', barClass: 'holiday-bar-tinsel' },                // Tinsel Rush
+    { mode: 'ribbon' },                                              // Northern Lights: aurora ribbon
+    { mode: 'bars', barClass: 'holiday-bar-tree' },                  // Starlit Finale: Christmas tree equalizer
+  ],
+  [
+    { mode: 'bars', barClass: 'holiday-bar-frost' },                 // Snowy Dancefloor: frosty ice bars
+    { mode: 'bars', barClass: 'holiday-bar-candy' },
+    { mode: 'bars', barClass: 'holiday-bar-tinsel' },
+    { mode: 'ribbon' },
+    { mode: 'dots' },                                                // Starlit Finale: Christmas bulbs
+  ],
 ];
 
-export function getWaveMode(holiday: boolean, themeIndex: number, sceneIndex: number): WaveMode {
-  return holiday ? (HOLIDAY_SCENE_WAVES[sceneIndex]?.mode ?? 'bars') : (CLASSIC_WAVE_MODES[themeIndex] ?? 'bars');
+function holidayWave(themeIndex: number, sceneIndex: number): HolidayWave | undefined {
+  return HOLIDAY_ROUNDS[themeIndex % HOLIDAY_ROUNDS.length]?.[sceneIndex];
 }
 
-export function getHolidayBarClass(sceneIndex: number, barIndex: number): string {
-  const base = HOLIDAY_SCENE_WAVES[sceneIndex]?.barClass ?? 'holiday-bar-candy';
+export function getWaveMode(holiday: boolean, themeIndex: number, sceneIndex: number): WaveMode {
+  return holiday ? (holidayWave(themeIndex, sceneIndex)?.mode ?? 'bars') : (CLASSIC_WAVE_MODES[themeIndex] ?? 'bars');
+}
+
+export function getHolidayBarClass(themeIndex: number, sceneIndex: number, barIndex: number): string {
+  const base = holidayWave(themeIndex, sceneIndex)?.barClass ?? 'holiday-bar-candy';
   return base === 'holiday-bar-candy' ? (barIndex % 2 ? 'holiday-bar-green' : 'holiday-bar-red') : base;
+}
+
+/** Whether the bars throw snow puffs off their tops on big beats. */
+export function hasSnowBurst(holiday: boolean, themeIndex: number, sceneIndex: number): boolean {
+  return holiday && !!holidayWave(themeIndex, sceneIndex)?.snowBurst;
 }
 
 /** Aurora colours for the Northern Lights ribbon. */

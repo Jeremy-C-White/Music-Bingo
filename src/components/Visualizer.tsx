@@ -6,7 +6,7 @@ import { GameState } from '../lib/types';
 import { splitSong, getSongFact, getSongTeaser } from '../lib/data';
 import { lookupPreview } from '../lib/itunes';
 import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type, Flame, PartyPopper, Sparkles, TreePine, Snowflake, Gift } from 'lucide-react';
-import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG, getWaveMode, getHolidayBarClass, AURORA_RGB } from '../lib/holiday';
+import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG, getWaveMode, getHolidayBarClass, hasSnowBurst, AURORA_RGB } from '../lib/holiday';
 import { HolidayBackdrop, StringLights, useHoliday } from './Holiday';
 import { GiftPaper, GiftRibbons, Bow, giftStyle, Wreath, PineTreeline, SleighFlyby, GlowingStar } from './HolidayStage';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
@@ -407,6 +407,10 @@ export default function Visualizer() {
   useEffect(() => { sceneIndexRef.current = sceneIndex; }, [sceneIndex]);
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
   const canvasTRef = useRef(0);
+  // Snow-globe burst: puffs of snow thrown off the bar tops on big beats.
+  const snowFlakesRef = useRef<{ x: number; y: number; vx: number; vy: number; r: number; life: number; phase: number }[]>([]);
+  const prevLevelsRef = useRef<number[]>([]);
+  const burstCooldownRef = useRef<number[]>([]);
 
   const draw = () => {
     requestAnimationFrame(draw);
@@ -432,14 +436,65 @@ export default function Visualizer() {
         const total = barElements.length;
         const binCount = dataArrayRef.current.length;
         const isPlaying = audioRef.current && !audioRef.current.paused && audioRef.current.volume > 0;
+        const snowBurst = hasSnowBurst(isHolidayActive(), currentThemeIndex, sceneIndexRef.current);
+        const canvas = snowBurst ? canvasRef.current : null;
+        const ctx = canvas?.getContext('2d');
+        const flakes = snowFlakesRef.current;
         for (let i = 0; i < total; i++) {
           const freqIdx = Math.min(binCount - 1, Math.round(Math.abs(i - (total - 1) / 2) * (binCount / (total / 2))));
           const norm = (dataArrayRef.current[freqIdx] || 0) / 255;
           if (isPlaying) {
             barElements[i]!.style.height = Math.max(8, norm * 100) + '%';
+            // --lvl drives the tree-top star's glow in the Christmas tree equalizer.
+            barElements[i]!.style.setProperty('--lvl', norm.toFixed(2));
           } else {
             barElements[i]!.style.height = '';
+            barElements[i]!.style.removeProperty('--lvl');
           }
+
+          if (canvas && isPlaying) {
+            const prev = prevLevelsRef.current[i] ?? 0;
+            const cooldown = burstCooldownRef.current[i] ?? 0;
+            if (cooldown > 0) burstCooldownRef.current[i] = cooldown - 1;
+            if (norm > 0.5 && norm - prev > 0.07 && cooldown <= 0 && flakes.length < 220) {
+              const w = canvas.width, h = canvas.height;
+              const topY = h - Math.max(8, norm * 100) / 100 * h;
+              const x = w * (i + 0.5) / total;
+              const count = 2 + Math.round(Math.random() * 2);
+              for (let k = 0; k < count; k++) {
+                // Never throw a flake higher than the area, so none get cut off at the top.
+                const maxRise = Math.max(0, topY - 14);
+                const vy = -Math.sqrt(2 * 0.05 * maxRise) * (0.45 + Math.random() * 0.55);
+                flakes.push({ x: x + (Math.random() - 0.5) * 10, y: topY, vx: (Math.random() - 0.5) * 1.4, vy, r: 1.6 + Math.random() * 2.6, life: 1, phase: Math.random() * 6.28 });
+              }
+              burstCooldownRef.current[i] = 10;
+            }
+          }
+          prevLevelsRef.current[i] = norm;
+        }
+
+        if (canvas && ctx) {
+          const w = canvas.width, h = canvas.height;
+          const sx = canvas.clientWidth / w || 1, sy = canvas.clientHeight / h || 1;
+          ctx.clearRect(0, 0, w, h);
+          canvasTRef.current += 0.016;
+          for (let f = flakes.length - 1; f >= 0; f--) {
+            const flake = flakes[f];
+            flake.vy = Math.min(flake.vy + 0.05, 0.9);
+            flake.x += flake.vx + Math.sin(canvasTRef.current * 2 + flake.phase) * 0.35;
+            flake.y += flake.vy;
+            flake.life -= 0.006;
+            if (flake.life <= 0 || flake.y > h + 6) { flakes.splice(f, 1); continue; }
+            const edgeFade = Math.min(1, flake.y / 24);
+            ctx.beginPath();
+            // Undo the canvas stretch so flakes stay round.
+            ctx.ellipse(flake.x, flake.y, flake.r / sx * 0.7, flake.r / sy * 0.7, 0, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255,255,255,${(0.85 * flake.life * edgeFade).toFixed(3)})`;
+            ctx.fill();
+          }
+        } else if (flakes.length) {
+          flakes.length = 0;
+          canvasRef.current?.getContext('2d')?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
         }
       }
     } else {
@@ -1225,7 +1280,7 @@ export default function Visualizer() {
                     <div
                       key={i}
                       ref={el => barsRef.current[i] = el}
-                      className={`flex-1 min-w-[2px] sm:min-w-[3px] rounded-t-full transition-[height] duration-75 ease-out h-[10%] ${holiday ? getHolidayBarClass(sceneIndex, i) : 'bg-gradient-to-b from-[var(--scene-a)] via-[var(--scene-b)] to-[var(--scene-c)]'}`}
+                      className={`flex-1 min-w-[2px] sm:min-w-[3px] rounded-t-full transition-[height] duration-75 ease-out h-[10%] ${holiday ? getHolidayBarClass(themeIndex, sceneIndex, i) : 'bg-gradient-to-b from-[var(--scene-a)] via-[var(--scene-b)] to-[var(--scene-c)]'}`}
                     ></div>
                   ))}
                 </div>
@@ -1233,7 +1288,7 @@ export default function Visualizer() {
                   ref={canvasRef}
                   width="1000"
                   height="200"
-                  className={`absolute inset-0 w-full h-full transition-opacity ${getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : 'opacity-55'}`}
+                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : 'opacity-55'}`}
                 ></canvas>
               </div>
 
