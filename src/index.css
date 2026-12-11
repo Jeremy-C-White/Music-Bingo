@@ -1256,6 +1256,16 @@ textarea:focus-visible {
 
 /* ---------- Holiday stage extras ---------- */
 
+/* Registered as colours so the stage can fade from one scene's backdrop to the next. */
+@property --c-04050d { syntax: '<color>'; inherits: true; initial-value: #04050d; }
+@property --c-030612 { syntax: '<color>'; inherits: true; initial-value: #030612; }
+@property --c-0e1226 { syntax: '<color>'; inherits: true; initial-value: #0e1226; }
+
+:root[data-theme="holiday"] .music-bingo-stage {
+  transition: --c-04050d 2s ease, --c-030612 2s ease, --c-0e1226 2s ease;
+}
+
+
 .holiday-wreath-light {
   position: absolute;
   width: 6%;

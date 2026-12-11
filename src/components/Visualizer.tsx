@@ -6,7 +6,7 @@ import { GameState } from '../lib/types';
 import { splitSong, getSongFact, getSongTeaser } from '../lib/data';
 import { lookupPreview } from '../lib/itunes';
 import { Music, Volume2, VolumeX, Trophy, Disc, Radio, Settings, Lightbulb, Type, Flame, PartyPopper, Sparkles, TreePine, Snowflake, Gift } from 'lucide-react';
-import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG, getWaveMode, getHolidayBarClass, hasSnowBurst, AURORA_RGB } from '../lib/holiday';
+import { getStagePalettes, isHolidayActive, CLASSIC_SCENE_NAMES, HOLIDAY_SCENE_NAMES, HOLIDAY_LOBBY_SONG, getWaveMode, getHolidayBarClass, hasSnowBurst, AURORA_RGB, getHolidaySceneBackdrop } from '../lib/holiday';
 import { HolidayBackdrop, StringLights, Snowfall, FOREGROUND_FLAKES, useHoliday } from './Holiday';
 import { GiftPaper, GiftRibbons, Bow, giftStyle, Wreath, PineTreeline, SleighFlyby, GlowingStar } from './HolidayStage';
 import { getAutoStartTiming, getTrackTiming, INTER_TRACK_DELAY_SECONDS } from '../lib/timing';
@@ -839,6 +839,8 @@ export default function Visualizer() {
         '--bass-scale': 1,
         '--bass-glow': 0.3,
         '--bass-light': 0.55,
+        // Each holiday scene gets its own deep Christmas colour; the waiting screen stays evergreen.
+        ...(holiday && gameState?.started ? getHolidaySceneBackdrop(sceneIndex) : {}),
       } as React.CSSProperties}
     >
       <style>{`

@@ -46,6 +46,25 @@ export function getStagePalettes(holiday: boolean) {
 export const CLASSIC_SCENE_NAMES = ['Neon Dancefloor', 'Laser Club', 'Confetti Rush', 'Electric Aurora', 'Starburst Finale'];
 export const HOLIDAY_SCENE_NAMES = ['Snowy Dancefloor', 'Candy Cane Lane', 'Tinsel Rush', 'Northern Lights', 'Starlit Finale'];
 
+/**
+ * Holiday stage backdrop for each scene (changes every song), so the night sky moves through
+ * Christmas colours instead of always being green. All stay as dark as the original evergreen
+ * so text, lights and the visualizer keep the same contrast.
+ */
+const HOLIDAY_SCENE_BACKDROPS = [
+  { bg: '#040a18', deep: '#050c1d', panel: '#10213d' }, // Snowy Dancefloor: frosty midnight blue
+  { bg: '#10050a', deep: '#13060b', panel: '#2a0f19' }, // Candy Cane Lane: cranberry
+  { bg: '#040d08', deep: '#05100a', panel: '#0e2619' }, // Tinsel Rush: evergreen
+  { bg: '#031014', deep: '#041318', panel: '#0a2633' }, // Northern Lights: deep aurora teal
+  { bg: '#0b0613', deep: '#0d0717', panel: '#1e1230' }, // Starlit Finale: starry plum
+];
+
+/** CSS variable overrides that tint the stage for a holiday scene. */
+export function getHolidaySceneBackdrop(sceneIndex: number): Record<string, string> {
+  const s = HOLIDAY_SCENE_BACKDROPS[sceneIndex] ?? HOLIDAY_SCENE_BACKDROPS[2];
+  return { '--c-04050d': s.bg, '--c-030612': s.deep, '--c-0e1226': s.panel };
+}
+
 export type WaveMode = 'bars' | 'dots' | 'ribbon' | 'garland' | 'bells';
 
 /** Classic stage: the bouncing visualizer follows the colour theme (changes every 5 songs). */
