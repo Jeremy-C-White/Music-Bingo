@@ -450,7 +450,7 @@ export default function Board() {
 
                 <h1 className="m-0 text-5xl font-black uppercase leading-none tracking-[-0.05em] md:text-6xl">
                   {holiday && <><span className="bg-gradient-to-r from-[var(--c-ff4fd8)] via-[var(--c-ffd76a)] to-[var(--c-33d8ff)] bg-clip-text text-transparent text-3xl tracking-[0.06em] drop-shadow-[0_0_14px_rgba(var(--c-ffd76a-rgb),0.35)] md:text-4xl">Holiday</span><br /></>}
-                  <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">Music</span>
+                  <span className={holiday ? 'holiday-frost-text' : 'bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md'}>Music</span>
                   <br />
                   <span className="bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(var(--c-ff4fd8-rgb),0.35)]">Bingo</span>
                 </h1>
@@ -520,7 +520,7 @@ export default function Board() {
             <div>
               <h1 className="m-0 flex items-center gap-2 text-xl font-black uppercase leading-none tracking-[-0.05em] md:text-3xl 2xl:text-4xl">
                 {holiday && <span className="bg-gradient-to-r from-[var(--c-ff4fd8)] via-[var(--c-ffd76a)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(var(--c-ffd76a-rgb),0.3)]">Holiday</span>}
-                <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">Music</span>
+                <span className={holiday ? 'holiday-frost-text' : 'bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md'}>Music</span>
                 <span className="bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(var(--c-ff4fd8-rgb),0.35)]">Bingo</span>
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-white/[0.55] md:text-[11px]">

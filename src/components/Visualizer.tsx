@@ -1246,7 +1246,7 @@ export default function Visualizer() {
                 </div>
                 <h1 className="text-lg sm:text-2xl lg:text-3xl font-black tracking-tighter uppercase m-0 leading-none flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
                   {holiday && <span className="bg-gradient-to-r from-[var(--c-ff4fd8)] via-[var(--c-ffd76a)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_15px_rgba(var(--c-ffd76a-rgb),0.3)]">Holiday</span>}
-                  <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md">Music</span>
+                  <span className={holiday ? 'holiday-frost-text' : 'bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent drop-shadow-md'}>Music</span>
                   <span className="bg-gradient-to-r from-[var(--c-ffd76a)] via-[var(--c-ff4fd8)] to-[var(--c-33d8ff)] bg-clip-text text-transparent drop-shadow-[0_0_15px_rgba(var(--c-ff4fd8-rgb),0.3)]">Bingo</span>
                 </h1>
               </div>

@@ -1732,3 +1732,16 @@ textarea:focus-visible {
   .hb-frost { transition: none; }
 }
 
+
+/* "Music" in the holiday title: frosted silver-ice between the warm "Holiday" and "Bingo",
+   so the pale middle word reads as a choice (warm, frost, warm) rather than a missed one.
+   Static on purpose: nothing here is redrawn while the stage runs. */
+.holiday-frost-text {
+  background-image:
+    linear-gradient(115deg, transparent 0 38%, rgba(255, 255, 255, 0.85) 46%, transparent 54%),
+    linear-gradient(180deg, #ffffff 0%, #e4f2ff 30%, #a6d4f7 62%, #6db3ea 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgba(140, 200, 255, 0.6)) drop-shadow(0 1px 1px rgba(10, 30, 60, 0.55));
+}
