@@ -2265,7 +2265,9 @@ export default function Visualizer() {
                     style={{ background: 'radial-gradient(ellipse 50% 55% at 50% 62%, rgba(255,255,255,0.22), rgba(255,255,255,0.08) 55%, transparent 75%)' }}
                   />
                 )}
-                <div className={`absolute inset-0 flex items-end justify-center w-full px-1 gap-1 sm:gap-1.5 transition-opacity ${getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-100' : 'opacity-0'}`}>
+                {/* Each scene keeps its own equalizer between songs too (it settles into a gentle idle
+                    when the music stops); the plain bars stand in only before the stage sound is on. */}
+                <div className={`absolute inset-0 flex items-end justify-center w-full px-1 gap-1 sm:gap-1.5 transition-opacity ${getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !audioUnlocked ? 'opacity-100' : 'opacity-0'}`}>
                   {Array.from({ length: 32 }).map((_, i) => (
                     <div
                       key={i}
@@ -2278,7 +2280,7 @@ export default function Visualizer() {
                   ref={canvasRef}
                   width="1000"
                   height="200"
-                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !previewData?.previewUrl || songRemaining <= 0 ? 'opacity-0' : ['garland', 'bells', 'fire', 'snowman', 'presents'].includes(getWaveMode(holiday, themeIndex, sceneIndex)) ? 'opacity-100' : 'opacity-55'}`}
+                  className={`absolute inset-0 w-full h-full transition-opacity ${hasSnowBurst(holiday, themeIndex, sceneIndex) && previewData?.previewUrl && songRemaining > 0 ? 'opacity-100' : getWaveMode(holiday, themeIndex, sceneIndex) === 'bars' || !audioUnlocked ? 'opacity-0' : ['garland', 'bells', 'fire', 'snowman', 'presents'].includes(getWaveMode(holiday, themeIndex, sceneIndex)) ? 'opacity-100' : 'opacity-55'}`}
                 ></canvas>
               </div>
 
