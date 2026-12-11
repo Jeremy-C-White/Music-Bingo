@@ -74,7 +74,7 @@ const BULB_SPACING = 64;
 /** A swaying string of twinkling holiday lights across the top of the screen. */
 export function StringLights({ className = 'z-[60]' }: { className?: string }) {
   return (
-    <div className={`holiday-lights fixed inset-x-0 top-0 h-9 pointer-events-none overflow-hidden ${className}`} aria-hidden="true">
+    <div className={`holiday-lights fixed inset-x-0 top-0 h-20 pointer-events-none overflow-hidden ${className}`} aria-hidden="true">
       {Array.from({ length: 48 }).map((_, i) => {
         const color = BULB_COLORS[i % BULB_COLORS.length];
         return (

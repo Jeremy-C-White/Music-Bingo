@@ -1194,6 +1194,9 @@ textarea:focus-visible {
   background-repeat: repeat-x;
   background-size: 64px 24px;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  /* Tall enough for the bulb glow, then faded out so it never ends in a hard edge. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0 55%, transparent 100%);
 }
 
 .holiday-bulb {
