@@ -285,7 +285,7 @@ function planFlight(id: number): Flight {
  * A soft, shadowy sleigh silhouette that glides across the sky every so often. Every pass
  * is different: near or far, high or low, left-to-right or right-to-left, climbing or dipping.
  */
-export function SleighFlyby() {
+export function SleighFlyby({ className = 'z-[5]' }: { className?: string } = {}) {
   const [flight, setFlight] = useState<Flight | null>(null);
 
   useEffect(() => {
@@ -301,7 +301,7 @@ export function SleighFlyby() {
   }, []);
 
   return (
-    <div className="holiday-sleigh-lane fixed inset-x-0 top-0 h-[46vh] min-h-[220px] z-[45] pointer-events-none overflow-hidden" aria-hidden="true">
+    <div className={`holiday-sleigh-lane fixed inset-x-0 top-0 h-[46vh] min-h-[220px] pointer-events-none overflow-hidden ${className}`} aria-hidden="true">
       {flight && (
         <div
           key={flight.id}

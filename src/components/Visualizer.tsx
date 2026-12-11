@@ -1748,7 +1748,9 @@ export default function Visualizer() {
       {/* Snow in front of the game panel, whose frosted glass blurs away the background snow. */}
       {holiday && gameState?.started && <Snowfall className="z-[12]" flakes={FOREGROUND_FLAKES} />}
       {holiday && gameState?.started && sceneIndex === 4 && <ShootingStars />}
-      {holiday && <SleighFlyby />}
+      {/* Santa flies behind the foreground: behind the wreath here, and inside the game panel
+          (below) behind its header, album art, song details and equalizer. */}
+      {holiday && !gameState?.started && <SleighFlyby />}
       {/* During a game the lights hang from the header's divider line instead (below), where the
           snow resting on the panel's top edge can't hide them. */}
       {holiday ? (!gameState?.started && <StringLights className="z-[40]" />) : (
@@ -1964,6 +1966,8 @@ export default function Visualizer() {
               <div className="absolute -inset-[20%] opacity-20" style={{ background: `linear-gradient(115deg, transparent 36%, rgba(${theme.c}, .30) 49%, transparent 62%)`, animation: 'mbPanelShimmer 9s ease-in-out infinite' }} />
               {holiday && <PineTreeline className="opacity-80" />}
             </div>
+
+            {holiday && <SleighFlyby />}
 
             {/* Keep the room energized after Start Game while Track 1 is still waiting. */}
             {isPreTrackIntro && (
