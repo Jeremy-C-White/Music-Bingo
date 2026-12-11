@@ -237,7 +237,7 @@ function SleighArt() {
  */
 export function SleighFlyby({ burstKey }: { burstKey?: string | null }) {
   return (
-    <div className="fixed inset-x-0 top-[13vh] h-[9vh] min-h-[46px] z-[45] pointer-events-none overflow-hidden" aria-hidden="true">
+    <div className="holiday-sleigh-lane fixed inset-x-0 top-[4vh] h-[28vh] min-h-[150px] z-[45] pointer-events-none overflow-hidden" aria-hidden="true">
       <div className="holiday-sleigh holiday-sleigh-ambient">
         <div className="holiday-sleigh-trail" />
         <div className="holiday-sleigh-bob"><SleighArt /></div>
