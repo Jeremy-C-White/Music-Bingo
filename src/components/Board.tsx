@@ -5,6 +5,7 @@ import { GameState, Claim } from '../lib/types';
 import { getSongList, shuffle, splitSong, WIN_PATTERNS } from '../lib/data';
 import { CLASSIC_EMOJI_GROUPS, HOLIDAY_EMOJI_GROUPS, HOLIDAY_CONFETTI_COLORS } from '../lib/holiday';
 import { HolidayBackdrop, StringLights, useHoliday } from './Holiday';
+import { PineTreeline } from './HolidayStage';
 import confetti from 'canvas-confetti';
 import { BookOpen, Check, Sparkles, X, SmilePlus, TreePine } from 'lucide-react';
 import { playPopSound, playNearWinChime, playBingoFanfare } from '../lib/soundEffects';
@@ -64,6 +65,35 @@ function getAmbientTheme(nowPlaying: string | undefined, hasCompletedLine: boole
   const themes = holiday ? HOLIDAY_AMBIENT_THEMES : AMBIENT_THEMES;
   if (!nowPlaying) return themes[0];
   return themes[Math.abs(hashSong(nowPlaying)) % themes.length];
+}
+
+/**
+ * Fits a song onto a bingo square. Font sizes are in container units (cqi: % of the square's
+ * width), chosen from the title's length and its longest word, so long titles shrink instead of
+ * pushing the artist out of view, and no word is ever split across lines. A bracketed part such
+ * as "(There's No Place Like)" is pulled out to show smaller above or below the main title.
+ */
+function fitTileText(title: string, artist: string) {
+  let main = title.trim();
+  let lead = '';
+  let tail = '';
+  const leading = main.match(/^(\([^)]*\))\s*(.+)$/);
+  if (leading) { lead = leading[1]; main = leading[2]; }
+  const trailing = main.match(/^(.+?)\s*(\([^)]*\)|\[[^\]]*\])$/);
+  if (trailing) { main = trailing[1]; tail = trailing[2]; }
+
+  const longestWord = (text: string) => text.split(/\s+/).reduce((m, word) => Math.max(m, word.length), 0);
+  // About 88% of the square's width is usable; a bold character is ~0.6em wide.
+  const wordLimit = (text: string, charWidth: number) => 88 / (charWidth * Math.max(1, longestWord(text)));
+
+  const length = main.length + 0.6 * (lead.length + tail.length);
+  const byLength = length <= 12 ? 18 : length <= 20 ? 16 : length <= 28 ? 14 : length <= 38 ? 12.5 : 11;
+  const titleSize = Math.min(byLength, wordLimit(main, 0.62));
+
+  const artistByLength = artist.length <= 14 ? 12.5 : artist.length <= 24 ? 11 : 10;
+  const artistSize = Math.min(artistByLength, wordLimit(artist, 0.58));
+
+  return { lead, main, tail, titleSize, artistSize };
 }
 
 function StageBackground({ theme, celebratory = false, lights = true }: { theme: AmbientTheme; celebratory?: boolean; lights?: boolean }) {
@@ -128,7 +158,16 @@ function StageBackground({ theme, celebratory = false, lights = true }: { theme:
       </div>
       <div className="fixed inset-0 z-[2] pointer-events-none opacity-40 bg-[radial-gradient(circle,rgba(255,255,255,0.075)_0_1.5px,transparent_1.5px_100%)] bg-[size:120px_120px] animate-[drift_28s_linear_infinite]" />
       <div className="fixed inset-0 z-[3] pointer-events-none bg-[linear-gradient(180deg,rgba(255,255,255,0.055),transparent_18%,transparent_82%,rgba(255,255,255,0.035))]" />
-      <div className="fixed inset-0 z-[4] pointer-events-none bg-black/[0.16]" />
+      {!holiday && <div className="fixed inset-0 z-[4] pointer-events-none bg-black/[0.16]" />}
+      {holiday && (
+        <>
+          {/* A warmer, lighter night: red and gold glows, soft bokeh lights and a snowy treeline. */}
+          <div className="holiday-board-sky fixed inset-0 z-[1] pointer-events-none" />
+          <div className="fixed inset-x-0 bottom-0 z-[3] h-[24vh] min-h-[140px] pointer-events-none">
+            <PineTreeline className="!h-full" />
+          </div>
+        </>
+      )}
       {holiday && <HolidayBackdrop lights={lights} />}
     </>
   );
@@ -511,7 +550,7 @@ export default function Board() {
       <StageBackground theme={ambientTheme} celebratory={hasCompletedLine} lights={false} />
 
       <div className="animate-pop-in relative z-10 mx-auto flex h-[calc(100dvh-16px)] w-full max-w-4xl flex-1 flex-col gap-3 2xl:max-w-6xl 2xl:gap-5 3xl:max-w-7xl">
-        <header className={`relative z-50 flex flex-none flex-wrap items-center justify-between gap-3 overflow-visible rounded-[28px] px-4 py-3 md:px-6 2xl:px-8 2xl:py-5 ${holiday ? '!pt-9 2xl:!pt-10' : ''} ${primaryGlass}`}>
+        <header className={`relative z-50 flex flex-none flex-wrap items-center justify-between gap-3 overflow-visible rounded-[28px] px-4 py-3 md:px-6 2xl:px-8 2xl:py-5 ${holiday ? '!pt-9 2xl:!pt-10 holiday-board-panel' : ''} ${primaryGlass}`}>
           {holiday && <StringLights className="!absolute !h-auto bottom-0 z-0 rounded-[28px]" />}
           <div className="pointer-events-none absolute inset-0 rounded-[28px] bg-[linear-gradient(135deg,rgba(255,255,255,0.14),transparent_28%,transparent_78%,rgba(255,255,255,0.10))]" />
           <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/75 to-transparent" />
@@ -608,7 +647,8 @@ export default function Board() {
           </div>
         </header>
 
-        <main className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[30px] ${primaryGlass}`}>
+        <main className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[30px] ${primaryGlass} ${holiday ? 'holiday-board-panel' : ''}`}>
+          {holiday && <div className="holiday-candy-stripe pointer-events-none absolute inset-x-0 top-0 z-20 h-[5px] opacity-90" />}
           <div className="pointer-events-none absolute inset-0 rounded-[30px] bg-[linear-gradient(135deg,rgba(255,255,255,0.12),transparent_22%,transparent_78%,rgba(255,255,255,0.08))]" />
           <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
 
@@ -628,8 +668,10 @@ export default function Board() {
             </div>
           </div>
 
-          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 py-3 md:px-5 md:py-5 2xl:px-8 2xl:py-8">
-            <div className="mb-1.5 grid w-full max-w-[min(100%,calc(100dvh-280px))] grid-cols-5 gap-1 text-center text-sm font-black tracking-[0.28em] text-[var(--c-ffd76a)] md:mb-2 md:gap-3 md:text-2xl 2xl:mb-3 2xl:max-w-[min(100%,calc(100dvh-340px))] 2xl:gap-4 2xl:text-3xl 3xl:max-w-[min(100%,calc(100dvh-400px))] 3xl:text-4xl">
+          {/* The card is sized from the space this area really has (a size container), not a guess
+              at the header's height, so the letters and bottom row are never clipped. */}
+          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 py-3 md:px-5 md:py-5 2xl:px-8 2xl:py-8" style={{ containerType: 'size' }}>
+            <div className="mb-1.5 grid w-full max-w-[min(100cqw,calc(100cqh-2.4rem))] grid-cols-5 gap-1 text-center text-sm font-black tracking-[0.28em] text-[var(--c-ffd76a)] md:mb-2 md:gap-3 md:text-2xl 2xl:mb-3 2xl:max-w-[min(100cqw,calc(100cqh-3.6rem))] 2xl:gap-4 2xl:text-3xl 3xl:max-w-[min(100cqw,calc(100cqh-4.2rem))] 3xl:text-4xl">
               {['B', 'I', 'N', 'G', 'O'].map((letter, colIdx) => {
                 const columnSelectedCount = [0, 1, 2, 3, 4].filter((rowIdx) => selected[rowIdx * 5 + colIdx]).length;
                 const isColComplete = columnSelectedCount === 5;
@@ -659,7 +701,7 @@ export default function Board() {
               })}
             </div>
 
-            <div className="grid aspect-square w-full max-w-[min(100%,calc(100dvh-280px))] grid-cols-5 gap-1 md:gap-3 2xl:max-w-[min(100%,calc(100dvh-340px))] 2xl:gap-4 3xl:max-w-[min(100%,calc(100dvh-400px))]">
+            <div className="grid aspect-square w-full max-w-[min(100cqw,calc(100cqh-2.4rem))] grid-cols-5 gap-1 md:gap-3 2xl:max-w-[min(100cqw,calc(100cqh-3.6rem))] 2xl:gap-4 3xl:max-w-[min(100cqw,calc(100cqh-4.2rem))]">
               {boardSongs.map((song, i) => {
                 const isSelected = selected[i];
                 const isFree = i === 12;
@@ -671,8 +713,12 @@ export default function Board() {
 
                 if (isFree) {
                   cellClass += ' border-[var(--c-ffd76a)]/[0.35] bg-[linear-gradient(145deg,rgba(var(--c-ffd76a-rgb),0.18),rgba(var(--c-ff4fd8-rgb),0.18),rgba(var(--c-33d8ff-rgb),0.18))] backdrop-blur-xl cursor-default shadow-[0_18px_38px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.18)]';
+                } else if (isSelected && holiday) {
+                  cellClass += ' holiday-tile-marked hover:-translate-y-0.5 active:translate-y-0';
                 } else if (isSelected) {
                   cellClass += ' border-[#8ce8ff]/70 bg-[linear-gradient(145deg,rgba(var(--c-0d1426-rgb),0.86),rgba(var(--c-231843-rgb),0.84),rgba(var(--c-0d1f30-rgb),0.82))] backdrop-blur-xl shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_0_22px_rgba(var(--c-33d8ff-rgb),0.25),0_18px_42px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.16)] hover:-translate-y-0.5 active:translate-y-0';
+                } else if (holiday) {
+                  cellClass += ' holiday-tile backdrop-blur-xl hover:-translate-y-0.5 active:translate-y-0';
                 } else {
                   cellClass += ' border-white/10 bg-white/[0.06] backdrop-blur-xl shadow-[0_14px_30px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.10)] hover:-translate-y-0.5 active:translate-y-0 hover:border-white/20 hover:bg-white/[0.09]';
                 }
@@ -720,33 +766,33 @@ export default function Board() {
                         <span className="text-[9px] drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] sm:text-[10px] md:text-base 2xl:text-xl">FREE</span>
                       </div>
                     ) : (
-                      <div
-                        className="relative z-10 flex h-full w-full flex-col overflow-y-auto px-1 py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-                        style={{ containerType: 'inline-size' }}
-                      >
-                        <div className="my-auto flex w-full flex-col">
+                      (() => {
+                        const fit = fitTileText(title, artist);
+                        const words = { wordBreak: 'normal', overflowWrap: 'normal', hyphens: 'none' } as const;
+                        return (
                           <div
-                            className="w-full text-balance font-black leading-[1.15] text-white drop-shadow-md"
-                            style={{
-                              fontSize: 'clamp(7.5px, 18cqi, 19px)',
-                              wordBreak: 'normal',
-                              overflowWrap: 'break-word',
-                            }}
+                            className="relative z-10 flex h-full w-full flex-col items-center justify-center overflow-hidden px-1 py-1"
+                            style={{ containerType: 'inline-size' }}
                           >
-                            {title}
+                            <div
+                              className="w-full text-balance font-black leading-[1.12] text-white drop-shadow-md [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4] overflow-hidden"
+                              style={{ fontSize: `clamp(7px, ${fit.titleSize.toFixed(1)}cqi, 19px)`, ...words }}
+                            >
+                              {fit.lead && <><span className="text-[0.72em] font-bold opacity-80">{fit.lead}</span><br /></>}
+                              {fit.main}
+                              {fit.tail && <><br /><span className="text-[0.72em] font-bold opacity-80">{fit.tail}</span></>}
+                            </div>
+                            {artist && (
+                              <div
+                                className={`mt-[3px] w-full flex-none text-balance font-bold leading-tight drop-shadow-md [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden md:mt-1 ${isSelected ? 'text-white/[0.92]' : 'text-[var(--c-ffd76a)]'}`}
+                                style={{ fontSize: `clamp(6px, ${fit.artistSize.toFixed(1)}cqi, 14px)`, ...words }}
+                              >
+                                {artist}
+                              </div>
+                            )}
                           </div>
-                          <div
-                            className={`mt-[3px] w-full text-balance font-bold leading-tight drop-shadow-md md:mt-1 ${isSelected ? 'text-white/[0.92]' : 'text-[var(--c-ffd76a)]'}`}
-                            style={{
-                              fontSize: 'clamp(6px, 13cqi, 14px)',
-                              wordBreak: 'normal',
-                              overflowWrap: 'break-word',
-                            }}
-                          >
-                            {artist}
-                          </div>
-                        </div>
-                      </div>
+                        );
+                      })()
                     )}
                   </div>
                 );

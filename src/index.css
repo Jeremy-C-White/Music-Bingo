@@ -1745,3 +1745,43 @@ textarea:focus-visible {
   color: transparent;
   filter: drop-shadow(0 0 12px rgba(140, 200, 255, 0.6)) drop-shadow(0 1px 1px rgba(10, 30, 60, 0.55));
 }
+
+/* ---------- Holiday player card ---------- */
+
+/* Lighter, warmer sky behind the card: pine green with red and gold glows and a few soft,
+   out-of-focus coloured lights. All static, so it costs nothing while playing. */
+.holiday-board-sky {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 90, 100, 0.22) 0 2.5%, transparent 4.5%),
+    radial-gradient(circle at 88% 30%, rgba(255, 210, 110, 0.22) 0 2%, transparent 4%),
+    radial-gradient(circle at 8% 62%, rgba(110, 230, 160, 0.18) 0 2%, transparent 4%),
+    radial-gradient(circle at 93% 70%, rgba(120, 190, 255, 0.18) 0 2.2%, transparent 4.2%),
+    radial-gradient(ellipse at 15% -5%, rgba(255, 70, 90, 0.30), transparent 50%),
+    radial-gradient(ellipse at 90% 0%, rgba(255, 200, 90, 0.20), transparent 48%),
+    linear-gradient(180deg, #1b4a33 0%, #153d2a 50%, #0f2e20 100%);
+}
+
+/* The header and card panels: lifted from near-black to a soft pine green, edged in gold. */
+.holiday-board-panel {
+  background-color: rgba(24, 66, 44, 0.74);
+  border-color: rgba(255, 215, 130, 0.24);
+}
+
+/* Unmarked squares: a lighter frosted glass that keeps white text easy to read. */
+.holiday-tile {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.07));
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.holiday-tile:hover {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Marked squares: cranberry red with a gold edge, so it's obvious at a glance what's marked. */
+.holiday-tile-marked {
+  background: linear-gradient(150deg, #c42a44 0%, #9c1c33 55%, #7a1428 100%);
+  border-color: rgba(255, 215, 120, 0.85);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 20px rgba(255, 190, 90, 0.3), 0 16px 34px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
